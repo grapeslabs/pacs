@@ -24,6 +24,11 @@ ANALYTIC_ENABLED=""
 LPR_ENABLED=""
 ADMIN_EMAIL=""
 ADMIN_PASSWORD=""
+DB_DATA_DIR=""
+MEDIA_DATA_DIR=""
+DB_VOLUMES="app_database analytic_database lpr_database redis_data"
+MEDIA_VOLUMES="media_streams analytic_captured_images analytic_thumbnails analytic_crossings analytic_person_photos lpr_events public_storage"
+VOLUMES_COMPOSE_FILE="docker-compose.volumes.yml"
 NONINTERACTIVE="false"
 MODE=""
 TARBALL_URL_TEMPLATE="https://github.com/grapeslabs/pacs/releases/download/%s/pacs.tar.gz"
@@ -106,6 +111,8 @@ parse_args() {
             --lpr)             LPR_ENABLED="$(to_bool "$val")" ;;
             --admin-email)     ADMIN_EMAIL="$val" ;;
             --admin-password)  ADMIN_PASSWORD="$val" ;;
+            --db-dir)          DB_DATA_DIR="$val" ;;
+            --media-dir)       MEDIA_DATA_DIR="$val" ;;
             *)                 warn "Неизвестный флаг: $key" ;;
         esac
         shift
@@ -211,6 +218,82 @@ collect_params() {
 
     warn_media_requirement
     collect_webrtc_ip
+    collect_data_dirs
+}
+
+check_data_dir() {
+    local dir="$1" vols="$2" v
+    case "$dir" in
+        /*) ;;
+        *) echo "путь должен быть абсолютным"; return 1 ;;
+    esac
+    case "${dir%/}/" in
+        "${INSTALL_DIR%/}/"*) echo "каталог не может находиться внутри $INSTALL_DIR"; return 1 ;;
+    esac
+    for v in $vols; do
+        if [ -d "$dir/$v" ] && [ -n "$(ls -A "$dir/$v" 2>/dev/null)" ]; then
+            echo "каталог $dir/$v не пуст (данные прошлой установки?) - очистите его или укажите другой путь"
+            return 1
+        fi
+    done
+}
+
+ask_data_dir() {
+    local var="$1" prompt="$2" vols="$3" dir reason
+    eval "dir=\"\$$var\""
+    if [ -n "$dir" ] || ! have_tty; then
+        [ -z "$dir" ] && return 0
+        reason="$(check_data_dir "$dir" "$vols")" || err "$dir: $reason"
+        eval "$var=\"\${dir%/}\""
+        return 0
+    fi
+    while :; do
+        dir="$(ask "$prompt (Enter - хранить в /var/lib/docker/volumes)" "")"
+        [ -z "$dir" ] && return 0
+        reason="$(check_data_dir "$dir" "$vols")" && break
+        warn "$dir: $reason"
+    done
+    eval "$var=\"\${dir%/}\""
+}
+
+collect_data_dirs() {
+    if have_tty && [ -z "$DB_DATA_DIR" ] && [ -z "$MEDIA_DATA_DIR" ]; then
+        echo
+        log "Данные можно разместить на отдельных дисках: базы данных - на быстром (SSD),"
+        log "медиа (архив видео, кадры, фото) - на ёмком. Укажите каталог на смонтированном диске."
+    fi
+    ask_data_dir DB_DATA_DIR    "Каталог для баз данных"                 "$DB_VOLUMES"
+    ask_data_dir MEDIA_DATA_DIR "Каталог для медиа (видео, кадры, фото)" "$MEDIA_VOLUMES"
+}
+
+write_volume_entries() {
+    local dir="$1" vols="$2" v
+    [ -n "$dir" ] || return 0
+    for v in $vols; do
+        mkdir -p "$dir/$v"
+        printf '  %s:\n    driver: local\n    driver_opts:\n      type: none\n      o: bind\n      device: "%s"\n' "$v" "$dir/$v"
+    done
+}
+
+log_data_dir() {
+    [ -n "$2" ] || return 0
+    log "$1: $2 (свободно $(df -hP "$2" 2>/dev/null | awk 'NR==2{print $4}'))"
+}
+
+configure_volumes() {
+    local f="$INSTALL_DIR/$VOLUMES_COMPOSE_FILE"
+    rm -f "$f"
+    if [ -z "$DB_DATA_DIR" ] && [ -z "$MEDIA_DATA_DIR" ]; then
+        set_env COMPOSE_FILE "docker-compose.production.yml"
+        return 0
+    fi
+    { echo "volumes:"
+      write_volume_entries "$DB_DATA_DIR"    "$DB_VOLUMES"
+      write_volume_entries "$MEDIA_DATA_DIR" "$MEDIA_VOLUMES"
+    } > "$f"
+    set_env COMPOSE_FILE "docker-compose.production.yml:$VOLUMES_COMPOSE_FILE"
+    log_data_dir "Базы данных" "$DB_DATA_DIR"
+    log_data_dir "Медиа"       "$MEDIA_DATA_DIR"
 }
 
 validate_ipv4() {
@@ -331,7 +414,7 @@ configure_env() {
     set_env SUPERVISOR_HTTP_PASS "$SUPERVISOR_PASS"
 
     set_env APP_VERSION       "${VERSION#v}"
-    set_env COMPOSE_FILE      "docker-compose.production.yml"
+    configure_volumes
 
     apply_domain_env "admin@$DOMAIN"
 }
@@ -437,6 +520,10 @@ main() {
     if [ "$MODE" != "fresh" ] && [ -f "$INSTALL_DIR/.env" ]; then
         warn "В $INSTALL_DIR уже есть установка."
         warn "Переустановка УДАЛИТ контейнеры с данными (docker compose down -v) и каталог $INSTALL_DIR."
+        if [ -f "$INSTALL_DIR/$VOLUMES_COMPOSE_FILE" ]; then
+            warn "Данные в отдельных каталогах НЕ удаляются - для новой установки их нужно очистить вручную:"
+            sed -n 's/^ *device: "\(.*\)"$/    \1/p' "$INSTALL_DIR/$VOLUMES_COMPOSE_FILE" >&2
+        fi
         if [ "$(ask_yesno "Выполнить полную переустановку?" "no")" != "true" ]; then
             err "Отменено пользователем."
         fi
