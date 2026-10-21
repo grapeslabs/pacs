@@ -219,10 +219,6 @@ class Dashboard extends Page
 
     private function system(bool $vaEnabled): array
     {
-        $diskTotal = @disk_total_space('/') ?: 0;
-        $diskFree = @disk_free_space('/') ?: 0;
-        $diskUsed = $diskTotal - $diskFree;
-
         $camerasTotal = $this->streamsCount();
         $aiCameras = $vaEnabled ? $this->aiEnabledStreamsCount() : 0;
         $equipmentTotal = ActuatorDevice::count() + GrapeslabsSkudController::count();
@@ -231,12 +227,54 @@ class Dashboard extends Page
             'equipment' => ['online' => $equipmentTotal, 'total' => $equipmentTotal],
             'ai' => ['cameras_on' => $aiCameras, 'cameras_total' => $camerasTotal, 'working' => $aiCameras > 0],
             'cameras' => ['online' => $camerasTotal, 'not_responding' => 0],
-            'storage' => [
-                'used' => $diskUsed,
-                'total' => $diskTotal,
-                'pct' => $diskTotal > 0 ? (int) round($diskUsed / $diskTotal * 100) : 0,
-            ],
+            'storages' => $this->storages(),
         ];
+    }
+
+    private function storages(): array
+    {
+        $paths = [
+            'Архив видео и медиа' => storage_path('app/public'),
+            'Базы данных' => '/mnt/pacs-db',
+            'Система' => storage_path(),
+        ];
+
+        $groups = [];
+        foreach ($paths as $label => $path) {
+            $stat = @stat($path);
+            $total = @disk_total_space($path) ?: 0;
+            if ($stat === false || $total <= 0) {
+                continue;
+            }
+            $dev = (string) $stat['dev'];
+            if (isset($groups[$dev])) {
+                $groups[$dev]['labels'][] = $label;
+                continue;
+            }
+            $free = @disk_free_space($path);
+            if ($free === false) {
+                continue;
+            }
+            $used = $total - $free;
+            $groups[$dev] = [
+                'labels' => [$label],
+                'used' => $used,
+                'total' => $total,
+                'pct' => (int) round($used / $total * 100),
+            ];
+        }
+
+        $groups = array_values($groups);
+        if (count($groups) === 1) {
+            $groups[0]['title'] = 'Хранилище архива';
+            return $groups;
+        }
+
+        return array_map(function (array $group) {
+            $rest = array_map('mb_strtolower', array_slice($group['labels'], 1));
+            $group['title'] = implode(', ', [$group['labels'][0], ...$rest]);
+            return $group;
+        }, $groups);
     }
 
     private function streamsCount(): int

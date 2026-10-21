@@ -75,6 +75,7 @@ services:
       - analytic_api_logs:/var/www/html/analytic/logs/api:ro
       - analytic_thumbnails:/var/www/html/analytic/thumbnails:ro
       - analytic_crossings:/var/www/html/analytic/crossings:ro
+      - redis_data:/mnt/pacs-db:ro
     depends_on:
       app-database:
         condition: service_healthy
@@ -214,6 +215,7 @@ services:
       MOTION_MIN_AREA: "${MOTION_MIN_AREA}"
       MOTION_THRESHOLD: "${MOTION_THRESHOLD}"
       MOTION_RECORD_AFTER_TIME: "${MOTION_RECORD_AFTER_TIME}"
+      TZ: "Europe/Moscow"
     expose:
       - 8082
     volumes:
@@ -245,6 +247,7 @@ services:
       CAMERA_POLL_INTERVAL: "${CAMERA_POLL_INTERVAL}"
       OMP_NUM_THREADS: "${ANALYTIC_OMP_NUM_THREADS:-2}"
       MKL_NUM_THREADS: "${ANALYTIC_OMP_NUM_THREADS:-2}"
+      TZ: "Europe/Moscow"
     volumes:
       - analytic_captured_images:/app/captured_images
       - analytic_thumbnails:/app/thumbnails
