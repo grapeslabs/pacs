@@ -44,6 +44,7 @@ use App\MoonShine\Resources\CarColorResource;
 use App\MoonShine\Resources\BotResource;
 use App\MoonShine\Resources\BotChatResource;
 use App\MoonShine\Resources\ApiKeyResource;
+use App\MoonShine\Resources\GuestTerminalResource;
 use App\MoonShine\Resources\VideoStreamResource;
 use MoonShine\Contracts\Core\ResourceContract;
 use MoonShine\Laravel\Enums\Ability;
@@ -64,6 +65,7 @@ class MoonShineServiceProvider extends ServiceProvider
                 CarResource::class,
                 GuestResource::class,
                 TerminalResource::class,
+                GuestTerminalResource::class,
                 ControllerResource::class,
                 PassageResource::class,
                 CarPassageRuleResource::class,

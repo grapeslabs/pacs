@@ -20,7 +20,7 @@ class GrapesFlashcalls implements Otp
             ->asForm()->post(
                 $this->url . 'api/v1/send',
                 [
-                    'number' => $clientId->clientId,
+                    'number' => $this->providerNumber($clientId->clientId),
                     'gateway' => 'flashcall'
                 ]
             );
@@ -51,7 +51,20 @@ class GrapesFlashcalls implements Otp
             return false;
         }
 
+        if ($response->json('status') !== true) {
+            return false;
+        }
+
         cache()->forget('otp_' . $clientId->clientId);
         return true;
+    }
+
+    private function providerNumber(string $phone): string
+    {
+        if (strlen($phone) === 11 && $phone[0] === '7') {
+            return '8' . substr($phone, 1);
+        }
+
+        return $phone;
     }
 }

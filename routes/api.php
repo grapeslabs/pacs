@@ -2,9 +2,9 @@
 
 use Illuminate\Support\Facades\Route;
 use GrapesLabs\PinvideoSkud\Http\Controllers\SkudApiController;
-use App\Http\Controllers\Api\V1\OrganizationApiController;
-use App\Http\Controllers\Api\V1\GuestApiController;
+use App\Http\Controllers\Api\V1\GuestTerminalApiController;
 use App\Http\Middleware\VerifyApiKey;
+use App\Http\Middleware\VerifyGuestTerminal;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\PersonController;
 use \App\Http\Controllers\Api\V1\KeyController;
@@ -21,10 +21,17 @@ Route::prefix('skud')->group(function () {
 });
 
 Route::prefix('v1')->group(function () {
-    Route::get('/organizations', [OrganizationApiController::class, 'index']);
-    Route::post('/guests/auth', [GuestApiController::class, 'auth']);
-    Route::post('/guests/confirm', [GuestApiController::class, 'confirm']);
-    Route::post('/guests/{id}/photos', [GuestApiController::class, 'storePhotos']);
+    Route::prefix('guest-terminal')->group(function () {
+        Route::post('/pairing', [GuestTerminalApiController::class, 'pairing'])->middleware('throttle:10,1');
+
+        Route::middleware(VerifyGuestTerminal::class)->group(function () {
+            Route::get('/config', [GuestTerminalApiController::class, 'config']);
+            Route::post('/guests/auth', [GuestTerminalApiController::class, 'auth'])->middleware('throttle:20,1');
+            Route::post('/guests/confirm', [GuestTerminalApiController::class, 'confirm'])->middleware('throttle:30,1');
+            Route::post('/guests/{id}/photos', [GuestTerminalApiController::class, 'storePhotos']);
+        });
+    });
+
     Route::middleware(VerifyApiKey::class)->group(function() {
         Route::prefix('reports')->group(function () {
             Route::get('events', [ReportController::class, 'events']);

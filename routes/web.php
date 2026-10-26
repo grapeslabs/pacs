@@ -134,3 +134,5 @@ Route::prefix("profile-settings")
         Route::post("avatar/delete", [ProfileSettingsController::class, "avatarDelete"])->name("profile-settings.avatar-delete");
     });
 
+Route::get('/guest-terminal', fn () => view('terminal'))->name('guest-terminal');
+

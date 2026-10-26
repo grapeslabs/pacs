@@ -16,6 +16,7 @@ use App\Models\Person;
 use App\Models\PersonPassageRule;
 use App\Models\Role;
 use App\Models\Stream;
+use App\Models\GuestTerminal;
 use App\Models\Trigger;
 use App\Models\User;
 use App\Models\VideoWall;
@@ -46,6 +47,7 @@ use App\MoonShine\Resources\PeopleReportResource;
 use App\MoonShine\Resources\PersonPassageRuleResource;
 use App\MoonShine\Resources\PersonResource;
 use App\MoonShine\Resources\SkudEventResource;
+use App\MoonShine\Resources\GuestTerminalResource;
 use App\MoonShine\Resources\TerminalResource;
 use App\MoonShine\Resources\TriggerResource;
 use App\MoonShine\Resources\UnknownReportResource;
@@ -128,6 +130,7 @@ class MenuService
                 'sectionIcon' => self::permIcon('devices'),
                 'items' => [
                     ['label' => 'Терминалы доступа', 'class' => TerminalResource::class, 'icon' => $this->iconFile('terminal')],
+                    ['label' => 'Гостевые терминалы', 'class' => GuestTerminalResource::class, 'icon' => $this->iconFile('phone'), 'model' => GuestTerminal::class],
                     ['label' => 'Контроллеры СКУД', 'class' => ControllerResource::class, 'icon' => $this->iconFile('computer')],
                     ['label' => 'Исполнительные устройства', 'class' => ActuatorDeviceResource::class, 'icon' => $this->iconFile('plug')],
                 ],
