@@ -43,7 +43,7 @@ class GrapesFlashcallsTest extends TestCase
             $this->assertSame('https://flash.test/api/v1/send', $r->url());
             $this->assertSame('Bearer secret-token', $r->header('Authorization')[0]);
             $this->assertStringContainsString('application/x-www-form-urlencoded', $r->header('Content-Type')[0]);
-            $this->assertSame(self::PHONE, $r['number']);
+            $this->assertSame('89990000000', $r['number']);
             $this->assertSame('flashcall', $r['gateway']);
 
             return true;
@@ -109,7 +109,7 @@ class GrapesFlashcallsTest extends TestCase
     public function test_check_sends_message_id_and_code(): void
     {
         Cache::put(self::CACHE_KEY, 'msg-7');
-        Http::fake(['flash.test/*' => Http::response(['result' => 'ok'], 200)]);
+        Http::fake(['flash.test/*' => Http::response(['status' => true], 200)]);
 
         $this->driver()->check($this->clientId(), new Password('1234'));
 
@@ -126,7 +126,7 @@ class GrapesFlashcallsTest extends TestCase
     public function test_successful_check_clears_the_pending_message_id(): void
     {
         Cache::put(self::CACHE_KEY, 'msg-7');
-        Http::fake(['flash.test/*' => Http::response(['result' => 'ok'], 200)]);
+        Http::fake(['flash.test/*' => Http::response(['status' => true], 200)]);
 
         $this->assertTrue($this->driver()->check($this->clientId(), new Password('1234')));
         $this->assertNull(Cache::get(self::CACHE_KEY));
@@ -141,19 +141,28 @@ class GrapesFlashcallsTest extends TestCase
         $this->assertSame('msg-7', Cache::get(self::CACHE_KEY));
     }
 
-    public function test_check_accepts_any_code_as_long_as_the_gateway_answers_with_2xx(): void
+    public function test_check_rejects_a_wrong_code_answered_with_200(): void
+    {
+        Cache::put(self::CACHE_KEY, 'msg-7');
+        Http::fake(['flash.test/*' => Http::response(['status' => false], 200)]);
+
+        $this->assertFalse($this->driver()->check($this->clientId(), new Password('000000')));
+        $this->assertSame('msg-7', Cache::get(self::CACHE_KEY));
+    }
+
+    public function test_check_rejects_a_200_without_status(): void
     {
         Cache::put(self::CACHE_KEY, 'msg-7');
         Http::fake(['flash.test/*' => Http::response(['status' => 'invalid', 'valid' => false], 200)]);
 
-        $this->assertTrue($this->driver()->check($this->clientId(), new Password('000000')));
+        $this->assertFalse($this->driver()->check($this->clientId(), new Password('000000')));
     }
 
-    public function test_check_treats_a_redirect_as_success_too(): void
+    public function test_check_treats_a_redirect_as_failure(): void
     {
         Cache::put(self::CACHE_KEY, 'msg-7');
         Http::fake(['flash.test/*' => Http::response('', 302)]);
 
-        $this->assertTrue($this->driver()->check($this->clientId(), new Password('000000')));
+        $this->assertFalse($this->driver()->check($this->clientId(), new Password('000000')));
     }
 }

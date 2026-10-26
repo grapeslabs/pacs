@@ -12,6 +12,7 @@ export default defineConfig({
                 'resources/js/videowall.js',
                 'resources/js/stream.js',
                 'resources/js/zone-preview.js',
+                'resources/js/terminal.js',
             ],
             refresh: true,
         }),

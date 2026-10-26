@@ -4,25 +4,78 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Guest;
+use App\Models\GuestTerminal;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
 use App\Services\Otp\ClientId;
 use App\Services\Otp\Password;
 use App\Services\Otp\OtpManager;
 
-class GuestApiController extends Controller
+class GuestTerminalApiController extends Controller
 {
+    public function pairing(Request $request): JsonResponse
+    {
+        try {
+            $request->validate([
+                'code' => ['required', 'digits:8'],
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $e->errors()
+            ], 422);
+        }
+
+        $device = GuestTerminal::query()
+            ->where('pairing_code', $request->code)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$device || !$device->pairingCodeIsValid()) {
+            return response()->json([
+                'message' => 'Код привязки не найден или истёк'
+            ], 404);
+        }
+
+        $token = $device->issueToken();
+        $device->forceFill(['pairing_code_used_at' => now()])->save();
+
+        Log::info('Гостевой терминал: устройство привязано', [
+            'device_id' => $device->id,
+        ]);
+
+        return response()->json([
+            'token' => $token,
+            'device' => [
+                'id' => $device->id,
+                'name' => $device->name,
+            ],
+        ]);
+    }
+
+    public function config(Request $request): JsonResponse
+    {
+        $device = $request->attributes->get('guest_terminal');
+
+        return response()->json([
+            'device' => [
+                'id' => $device->id,
+                'name' => $device->name,
+            ],
+        ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
     public function auth(Request $request, OtpManager $otpManager): JsonResponse|Response
     {
         try {
             $request->validate([
                 'phone' => 'required|string|max:20',
-                'organization_id' => 'required|integer',
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -68,6 +121,11 @@ class GuestApiController extends Controller
         $otp = $otpManager->driver();
         $otp->send(new ClientId($normalizedPhone));
 
+        Log::info('Гостевой терминал: запрошен звонок', [
+            'device_id' => $request->attributes->get('guest_terminal')?->id,
+            'phone' => $normalizedPhone,
+        ]);
+
         return response()->json(null, 204);
     }
 
@@ -102,6 +160,21 @@ class GuestApiController extends Controller
             ], 404);
         }
 
+        $now = Carbon::now();
+        if ($guest['entry_start'] !== null && $now->lt($guest['entry_start'])) {
+            return response()->json([
+                'message' => 'Guest invite is not yet active.',
+                'errors' => ['phone' => ['Invite for this phone number is not yet valid.']]
+            ], 403);
+        }
+
+        if ($guest['entry_end'] !== null && $now->gt($guest['entry_end'])) {
+            return response()->json([
+                'message' => 'Guest invite has expired.',
+                'errors' => ['phone' => ['Invite for this phone number has expired.']]
+            ], 410);
+        }
+
         $otp = $otpManager->driver();
         $check = $otp->check(new ClientId($normalizedPhone), new Password($request->code));
         if ($check) {
@@ -133,10 +206,19 @@ class GuestApiController extends Controller
 
         try {
             $request->validate([
-                'photos' => 'required|array',
-                'photos.*.photo' => 'required_without_all:photos.*.avatar,photos.*.vector',
-                'photos.*.avatar' => 'required_without_all:photos.*.photo,photos.*.vector',
-                'photos.*.vector' => 'required_without_all:photos.*.photo,photos.*.avatar',
+                'photos' => 'required|array|max:8',
+                'photos.*.photo' => [
+                    'required',
+                    'string',
+                    'max:262144',
+                    function ($attribute, $value, $fail) {
+                        $base64 = Str::after($value, 'base64,');
+
+                        if ($base64 === '' || base64_decode($base64, true) === false) {
+                            $fail('The photo field must be a valid base64 string.');
+                        }
+                    },
+                ],
             ]);
         } catch (ValidationException $e) {
             return response()->json([
@@ -148,15 +230,13 @@ class GuestApiController extends Controller
         $savedPaths = [];
 
         foreach ($request->photos as $index => $photoData) {
-            if (isset($photoData['photo'])) {
-                $base64Data = $photoData['photo'];
-                $imageData = base64_decode($base64Data);
-                $filename = "guest_{$guest->id}_photo_{$index}_" . time() . ".jpg";
-                $path = "guests/photos/{$filename}";
+            $base64Data = Str::after($photoData['photo'], 'base64,');
+            $imageData = base64_decode($base64Data);
+            $filename = "guest_{$guest->id}_photo_{$index}_" . time() . ".jpg";
+            $path = "guests/photos/{$filename}";
 
-                Storage::disk('public')->put($path, $imageData);
-                $savedPaths[] = $path;
-            }
+            Storage::disk('public')->put($path, $imageData);
+            $savedPaths[] = $path;
         }
 
         $guest->update([
@@ -227,36 +307,5 @@ class GuestApiController extends Controller
         }
 
         return base64_encode($decoded) === $data;
-    }
-
-    protected function removeGuestFromSkud(Guest $guest): void
-    {
-        try {
-            if (!class_exists(\GrapesLabs\PinvideoSkud\Models\SkudController::class)) {
-                return;
-            }
-
-            $controllers = \GrapesLabs\PinvideoSkud\Models\SkudController::all();
-            $skudUid = 'guest_' . $guest->id;
-
-            foreach ($controllers as $controller) {
-                try {
-                    $key = new \GrapesLabs\PinvideoSkud\Keys\FaceIdKey(
-                        uid: $skudUid,
-                        images: [],
-                        name: $guest->full_name ?: 'Guest ' . $guest->phone
-                    );
-
-                    $skudController = \GrapesLabs\PinvideoSkud\ControllerFactory::create($controller);
-                    $skudController->clearKeys([$key]);
-
-                } catch (\Exception $e) {
-                    Log::error('SKUD remove error for guest ' . $guest->id . ': ' . $e->getMessage());
-                }
-            }
-
-        } catch (\Exception $e) {
-            Log::error('SKUD removal failed for guest ' . $guest->id);
-        }
     }
 }
