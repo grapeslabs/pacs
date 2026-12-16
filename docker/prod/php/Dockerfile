@@ -1,9 +1,9 @@
-FROM php:8.4-fpm-alpine AS base
+FROM php:8.5-fpm-alpine AS base
 
 ARG UID=1000
 ARG GID=1000
-ARG PHPREDIS_VERSION=6.2.0
-ARG FRPC_VERSION=0.71.0
+ARG PHPREDIS_VERSION=6.3.0
+ARG FRPC_VERSION=0.72.0
 
 RUN apk add --no-cache \
     curl \
@@ -71,7 +71,7 @@ COPY --chown=app:app packages /var/www/packages
 
 RUN composer install --no-dev --optimize-autoloader --no-scripts
 
-FROM node:20-alpine AS frontend
+FROM node:24-alpine AS frontend
 
 WORKDIR /app
 

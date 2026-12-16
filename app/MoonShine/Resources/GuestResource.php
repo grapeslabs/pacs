@@ -13,7 +13,7 @@ use App\MoonShine\Fields\CustomText;
 use App\MoonShine\Fields\PhotoField;
 use Carbon\Carbon;
 use Dflydev\DotAccessData\Data;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Support\ListOf;
 use MoonShine\Laravel\Pages\Crud\IndexPage;
 use MoonShine\Laravel\Resources\ModelResource;

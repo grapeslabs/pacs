@@ -9,7 +9,7 @@ use App\Models\Stream;
 use App\Models\User;
 use App\Models\VideoWall;
 use App\MoonShine\Components\VideoWallComponent;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Laravel\Pages\Page;
 

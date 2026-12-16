@@ -6,7 +6,7 @@ use App\Models\User;
 use App\MoonShine\Pages\LogViewerPage;
 use App\Services\LogReaderService;
 use Illuminate\Http\Request;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Support\Enums\FlashType;
 use Symfony\Component\HttpFoundation\StreamedResponse;

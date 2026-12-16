@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\Key;
 use Illuminate\Validation\Rule;
 use App\Models\Person;
@@ -14,8 +14,8 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Laravel\Pages\Crud\IndexPage;
 use MoonShine\Laravel\Resources\ModelResource;
 use MoonShine\Support\Enums\ToastType;
@@ -26,6 +26,7 @@ use MoonShine\UI\Fields\Text;
 use MoonShine\UI\Fields\Select;
 use MoonShine\Contracts\UI\ActionButtonContract;
 use MoonShine\UI\Components\ActionButton;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class KeyResource extends BaseModelResource
 {
@@ -173,9 +174,9 @@ class KeyResource extends BaseModelResource
         ];
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend($this->blockButton());
+        return parent::rowButtons($default)->prepend($this->blockButton());
     }
 
     protected function blockButton(): ActionButtonContract
@@ -197,18 +198,19 @@ class KeyResource extends BaseModelResource
         ]);
     }
 
-    public function toggleBlock(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function toggleBlock(CrudRequestContract $request): JsonResponse
     {
         $key = Key::query()->find($request->get('item_id'));
 
         if (! $key) {
-            return MoonShineJsonResponse::make()->toast('Ключ не найден', ToastType::ERROR);
+            return JsonResponse::make()->toast('Ключ не найден', ToastType::ERROR);
         }
 
         $key->is_active = ! $key->is_active;
         $key->save();
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast($key->is_active ? 'Ключ разблокирован' : 'Ключ заблокирован', ToastType::SUCCESS)
             ->events([$this->getListEventName($this->getListComponentName())]);
     }

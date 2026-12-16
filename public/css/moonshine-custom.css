@@ -441,6 +441,8 @@ body.pacs-shell > .layout-wrapper {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: stretch !important;
     overflow: hidden !important;
     padding-left: 0 !important;

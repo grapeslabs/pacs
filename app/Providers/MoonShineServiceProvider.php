@@ -47,7 +47,7 @@ use App\MoonShine\Resources\ApiKeyResource;
 use App\MoonShine\Resources\GuestTerminalResource;
 use App\MoonShine\Resources\VideoStreamResource;
 use MoonShine\Contracts\Core\ResourceContract;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 
 class MoonShineServiceProvider extends ServiceProvider
 {

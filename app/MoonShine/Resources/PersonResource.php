@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\Key;
 use App\Models\Person;
 use Illuminate\Validation\Rule;
@@ -24,8 +24,8 @@ use Closure;
 use Illuminate\Support\Facades\Storage;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use MoonShine\Laravel\Fields\Relationships\BelongsToMany;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use App\Services\VideoAnalyticService;
 use MoonShine\Contracts\Core\DependencyInjection\CoreContract;
 use MoonShine\Support\Enums\ToastType;
@@ -46,6 +46,8 @@ use App\MoonShine\Fields\CustomTextarea;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use MoonShine\Support\Attributes\AsyncMethod;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
 
 class PersonResource extends BaseModelResource
 {
@@ -59,16 +61,16 @@ class PersonResource extends BaseModelResource
         $this->vas = $vas;
     }
 
-    protected function beforeUpdating(mixed $item): mixed
+    protected function beforeUpdating(DataWrapperContract $item): DataWrapperContract
     {
-        $this->oldTagIds = $item->tags()->pluck('tags.id')->sort()->values()->all();
+        $this->oldTagIds = $item->getOriginal()->tags()->pluck('tags.id')->sort()->values()->all();
 
         return $item;
     }
 
-    protected function afterUpdated(mixed $item): mixed
+    protected function afterUpdated(DataWrapperContract $item): DataWrapperContract
     {
-        $newTagIds = $item->tags()->pluck('tags.id')->sort()->values()->all();
+        $newTagIds = $item->getOriginal()->tags()->pluck('tags.id')->sort()->values()->all();
 
         if ($newTagIds !== $this->oldTagIds) {
             $person = Person::query()->with(['keys', 'tags'])->find($item->getKey());
@@ -263,9 +265,9 @@ class PersonResource extends BaseModelResource
         return 'ключей';
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend($this->getKeyButton());
+        return parent::rowButtons($default)->prepend($this->getKeyButton());
     }
 
     public function trAttributes(): ?Closure
@@ -555,7 +557,8 @@ class PersonResource extends BaseModelResource
         ]);
     }
 
-    public function getKeyForm(MoonShineRequest $request): string
+    #[AsyncMethod]
+    public function getKeyForm(CrudRequestContract $request): string
     {
         $itemId = $request->get('item_id');
         $person = Person::find($itemId);
@@ -592,7 +595,8 @@ class PersonResource extends BaseModelResource
             ->submit('Сохранить', ['class' => 'js-form-sidebar-submit']);
     }
 
-    public function saveKey(MoonShineRequest $request)
+    #[AsyncMethod]
+    public function saveKey(CrudRequestContract $request)
     {
         $data = $request->validate([
             'person_id' => ['required', 'integer', 'exists:person,id'],
@@ -608,7 +612,7 @@ class PersonResource extends BaseModelResource
             'key' => $data['key'],
         ]);
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Ключ успешно добавлен!', ToastType::SUCCESS)
             ->redirect(app(KeyResource::class)->getUrl());
     }

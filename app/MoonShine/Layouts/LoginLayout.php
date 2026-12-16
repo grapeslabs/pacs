@@ -6,7 +6,7 @@ namespace App\MoonShine\Layouts;
 
 use MoonShine\AssetManager\Js;
 use MoonShine\Laravel\Layouts\BaseLayout;
-use MoonShine\Laravel\Traits\WithComponentsPusher;
+use MoonShine\Crud\Traits\WithComponentsPusher;
 use MoonShine\UI\Components\Components;
 use MoonShine\UI\Components\FlexibleRender;
 use MoonShine\UI\Components\Layout\{Body, Div, Html, Layout};

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ExportTask;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 

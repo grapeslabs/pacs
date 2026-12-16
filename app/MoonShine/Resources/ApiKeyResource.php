@@ -15,7 +15,7 @@ use MoonShine\UI\Fields\Date;
 use MoonShine\UI\Fields\Checkbox;
 use MoonShine\UI\Fields\Switcher;
 use MoonShine\Support\ListOf;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\UI\Fields\DateRange;
 use MoonShine\UI\Fields\Select;
 use MoonShine\UI\Fields\Preview;
@@ -66,7 +66,6 @@ class ApiKeyResource extends BaseModelResource
                 ->onValue(1)
                 ->offValue(0)
                 ->updateOnPreview()
-                ->setLabel('')
                 ->sortable(),
 
             ApiKeyField::make('Ключ', 'key'),

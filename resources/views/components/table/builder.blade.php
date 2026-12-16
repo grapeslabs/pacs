@@ -22,21 +22,26 @@
     'translates' => [],
     'topLeft' => null,
     'topRight' => null,
+    'skeleton' => false,
+    'loader' => true,
 ])
 
 <div class="js-table-builder-container"
     @if($async && $lazy) data-lazy="{{ 'table_updated:' . $name }}" @endif
 >
-    <div x-data="tableBuilder(
-        {{ (int) $creatable }},
-        {{ (int) $reorderable }},
-        {{ (int) $reindex }},
-        {{ (int) $async }},
-        '{{ $asyncUrl }}'
-    )"
-        @defineEvent('table_row_added', $name, 'add(true)')
+    <div
+        class="js-table-builder-wrapper"
+        x-data="tableBuilder(
+            @js((int) $creatable),
+            @js((int) $reorderable),
+            @js((int) $reindex),
+            @js((int) $async),
+            @js($asyncUrl)
+        )"
+        @defineEvent('table_empty_row_added', $name, 'add(true)')
         @defineEvent('table_reindex', $name, 'resolveReindex')
         @defineEventWhen($async, 'table_updated', $name, 'asyncRequest')
+        @defineEventWhen($async, 'table_row_added', $name, 'asyncRowRequest()')
         {{ $attributes }}
     >
         <div
@@ -174,7 +179,37 @@
             :search-placeholder="$translates['search']"
             :search-value="$searchValue"
             :search-url="$asyncUrl"
+            :loader="$loader"
         >
+            @if($skeleton)
+                <x-slot:skeleton>
+                    <x-moonshine::table
+                        :simple="$simple"
+                        :notfound="false"
+                        :translates="$translates"
+                        :data-skeleton="true"
+                    >
+                        @if($headRows->isNotEmpty())
+                            <x-slot:thead>
+                                @foreach($headRows as $row)
+                                    {!! $row !!}
+                                @endforeach
+                            </x-slot:thead>
+                        @endif
+                        <x-slot:tbody>
+                            @php($skeletonCells = $rows->isNotEmpty() ? $rows[0]->getCells() : ($headRows->isNotEmpty() ? $headRows[0]->getCells() : []))
+                            @for($i = 0; $i < ($rows->isNotEmpty() ? $rows->count() : 3); $i++)
+                                <tr>
+                                    @foreach($skeletonCells as $column)
+                                        <td><div class="skeleton"></div></td>
+                                    @endforeach
+                                </tr>
+                            @endfor
+                        </x-slot:tbody>
+                    </x-moonshine::table>
+                </x-slot:skeleton>
+            @endif
+
             <x-slot:topLeft>{!! $topLeft ?? '' !!}</x-slot:topLeft>
             <x-slot:topRight>{!! $topRight ?? '' !!}</x-slot:topRight>
 

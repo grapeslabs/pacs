@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\Car;
 use App\Models\CarPassageEvent;
 use App\Models\Stream;
@@ -13,9 +13,9 @@ use App\MoonShine\Fields\LicensePlateField;
 use App\MoonShine\Fields\SelectField;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use MoonShine\Laravel\Enums\Action;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Support\Enums\Action;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Support\Enums\SortDirection;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\Support\ListOf;
@@ -26,6 +26,7 @@ use MoonShine\UI\Fields\DateRange;
 use MoonShine\UI\Fields\ID;
 use MoonShine\UI\Fields\Preview;
 use MoonShine\UI\Fields\Text;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class CarEventResource extends BaseModelResource
 {
@@ -161,9 +162,9 @@ class CarEventResource extends BaseModelResource
         ];
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend($this->getIdentificationButton());
+        return parent::rowButtons($default)->prepend($this->getIdentificationButton());
     }
 
     protected function getIdentificationButton(): ActionButton
@@ -196,7 +197,8 @@ class CarEventResource extends BaseModelResource
         ]);
     }
 
-    public function getIdentifyForm(MoonShineRequest $request): string
+    #[AsyncMethod]
+    public function getIdentifyForm(CrudRequestContract $request): string
     {
         $itemId = $request->get('item_id');
         $item = CarPassageEvent::find($itemId);
@@ -214,7 +216,8 @@ class CarEventResource extends BaseModelResource
             ->render();
     }
 
-    public function saveCar(MoonShineRequest $request)
+    #[AsyncMethod]
+    public function saveCar(CrudRequestContract $request)
     {
         $request->merge([
             'license_plate' => mb_strtoupper(preg_replace('/\s+/u', '', (string) $request->input('license_plate')) ?? ''),
@@ -239,7 +242,7 @@ class CarEventResource extends BaseModelResource
 
         $carResource->syncCarWithPingateControllers($car);
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Автомобиль добавлен в базу!', ToastType::SUCCESS)
             ->redirect($this->getUrl());
     }

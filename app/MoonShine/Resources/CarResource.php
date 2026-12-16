@@ -35,6 +35,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use MoonShine\UI\Fields\Textarea;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
+use MoonShine\Contracts\Core\DependencyInjection\FieldsContract;
 
 class CarResource extends BaseModelResource
 {
@@ -123,7 +125,7 @@ class CarResource extends BaseModelResource
     /**
      * Переопределяем сохранение для синхронизации с Pingate
      */
-    public function save($item, $fields = null): mixed
+    public function save(DataWrapperContract $item, ?FieldsContract $fields = null): DataWrapperContract
     {
         $data = request()->all();
         $personIds = $data['people_ids'] ?? [];
@@ -141,14 +143,16 @@ class CarResource extends BaseModelResource
         try {
             $savedItem = parent::save($item, $fields);
 
-            if ($savedItem instanceof Model && $savedItem->id) {
-                // Синхронизируем привязанных людей
-                $savedItem->people()->sync($personIds);
+            $model = $savedItem->getOriginal();
 
-                $savedItem->rules()->sync($ruleIds);
+            if ($model instanceof Model && $model->id) {
+                // Синхронизируем привязанных людей
+                $model->people()->sync($personIds);
+
+                $model->rules()->sync($ruleIds);
 
                 // Отправляем автомобиль в Pingate контроллеры
-                $this->syncCarWithPingateControllers($savedItem);
+                $this->syncCarWithPingateControllers($model);
             }
 
             return $savedItem;
@@ -222,7 +226,8 @@ class CarResource extends BaseModelResource
     public function delete($item, ?\MoonShine\Contracts\Core\DependencyInjection\FieldsContract $fields = null): bool
     {
         // Удаляем номер из Pingate контроллеров
-        $this->removeCarFromPingateControllers($item);
+        $car = $item instanceof DataWrapperContract ? $item->getOriginal() : $item;
+        $this->removeCarFromPingateControllers($car);
         return parent::delete($item, $fields);
     }
 

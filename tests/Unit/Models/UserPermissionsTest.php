@@ -5,7 +5,7 @@ namespace Tests\Unit\Models;
 use App\Models\Role;
 use App\Models\User;
 use App\MoonShine\Resources\KeyResource;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use PHPUnit\Framework\TestCase;
 
 class UserPermissionsTest extends TestCase

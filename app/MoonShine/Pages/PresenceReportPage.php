@@ -11,7 +11,7 @@ use App\MoonShine\Fields\CustomDate;
 use App\MoonShine\Fields\CustomNumber;
 use App\MoonShine\Components\PresenceReportComponent;
 use App\MoonShine\Fields\SelectField;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Laravel\Pages\Page;
 use MoonShine\UI\Components\ActionButton;

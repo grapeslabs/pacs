@@ -70,7 +70,7 @@
 <div class="pacs-sidebar" x-data="{ collapsed: $persist(false).as('pacs_sidebar_collapsed') }"
      :class="{ '_collapsed': collapsed }">
 
-    <button type="button" class="pacs-sidebar-close" @click="asideMenuOpen = false" aria-label="Закрыть меню">
+    <button type="button" class="pacs-sidebar-close" @click="$store.menu.isSidebarOpen = false" aria-label="Закрыть меню">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18"/>

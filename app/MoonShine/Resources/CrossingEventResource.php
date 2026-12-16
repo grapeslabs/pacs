@@ -8,7 +8,7 @@ use App\MoonShine\Fields\ColoredSelectField;
 use App\MoonShine\Fields\IconTextField;
 use App\MoonShine\Fields\SelectField;
 use Illuminate\Database\Eloquent\Model;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Support\Enums\SortDirection;
 use MoonShine\Support\ListOf;
 use MoonShine\UI\Fields\Date;

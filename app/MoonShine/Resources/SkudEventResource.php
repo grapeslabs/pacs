@@ -18,7 +18,7 @@ use MoonShine\UI\Fields\DateRange;
 use MoonShine\Support\ListOf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 
 class SkudEventResource extends BaseModelResource
 {

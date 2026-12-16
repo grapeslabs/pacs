@@ -13,11 +13,10 @@ use App\MoonShine\Pages\CustomIndexPage;
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use App\Models\Role;
 use MoonShine\Laravel\Pages\Crud\DetailPage;
-use MoonShine\Laravel\Pages\Crud\FormPage;
 use MoonShine\Laravel\Pages\Crud\IndexPage;
 use MoonShine\MenuManager\Attributes\Group;
 use MoonShine\MenuManager\Attributes\Order;
@@ -173,7 +172,7 @@ class MoonShineUserResource extends BaseModelResource
     /**
      * @return array<string, string[]|string|list<Rule>|list<Stringable>>
      */
-    protected function rules($item): array
+    public function rules($item): array
     {
         return [
             'name' => 'required',

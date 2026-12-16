@@ -4,10 +4,11 @@ namespace App\MoonShine\Traits;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\Support\AlpineJs;
 use MoonShine\Support\Enums\JsEvent;
 use MoonShine\Support\Enums\ToastType;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 trait HasUndoNotification
 {
@@ -26,7 +27,8 @@ trait HasUndoNotification
         ]);
     }
 
-    public function restoreWithUndo(Request $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function restoreWithUndo(Request $request): JsonResponse
     {
         $id = $request->input('resourceItem');
 
@@ -38,7 +40,7 @@ trait HasUndoNotification
             }
         }
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Запись успешно восстановлена', ToastType::SUCCESS)
             ->events([
                 AlpineJs::event(JsEvent::TABLE_UPDATED, $this->getListComponentName())
@@ -52,22 +54,23 @@ trait HasUndoNotification
         }
     }
 
-    public function modifyMassDeleteResponse(MoonShineJsonResponse $response): MoonShineJsonResponse
+    public function modifyMassDeleteResponse(JsonResponse $response): JsonResponse
     {
         if ($this->softDelete && ! empty($this->massDeletedIds)) {
-            $data = $response->getData(true);
-            $data['message'] = 'Записи успешно удалены';
-            $data['undoUrl'] = $this->getAsyncMethodUrl(
-                'restoreMassWithUndo',
-                params: ['ids' => $this->massDeletedIds],
-            );
-            $response->setData($data);
+            $response->merge([
+                'message' => 'Записи успешно удалены',
+                'undoUrl' => $this->getAsyncMethodUrl(
+                    'restoreMassWithUndo',
+                    params: ['ids' => $this->massDeletedIds],
+                ),
+            ]);
         }
 
         return $response;
     }
 
-    public function restoreMassWithUndo(Request $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function restoreMassWithUndo(Request $request): JsonResponse
     {
         $ids = (array) $request->input('ids', []);
 
@@ -78,7 +81,7 @@ trait HasUndoNotification
                 ->restore();
         }
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Записи успешно восстановлены', ToastType::SUCCESS)
             ->events([
                 AlpineJs::event(JsEvent::TABLE_UPDATED, $this->getListComponentName())

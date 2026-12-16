@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\MoonShine\Forms;
 
 use Illuminate\Support\Arr;
+use MoonShine\Contracts\Core\DependencyInjection\CoreContract;
 use MoonShine\Contracts\UI\FormBuilderContract;
 use MoonShine\Contracts\UI\FormContract;
 use MoonShine\Laravel\Collections\Fields;
 use MoonShine\Laravel\Fields\Relationships\ModelRelationField;
-use MoonShine\Laravel\Resources\CrudResource;
+use MoonShine\Crud\Resources\CrudResource;
 use MoonShine\Support\AlpineJs;
 use MoonShine\Support\Enums\FormMethod;
 use MoonShine\Support\Enums\JsEvent;
@@ -27,7 +28,7 @@ final readonly class CustomFiltersForm implements FormContract
 {
     use Makeable;
 
-    public function __construct(private CrudResource $resource)
+    public function __construct(private CrudResource $resource, private readonly ?CoreContract $core = null)
     {
     }
 

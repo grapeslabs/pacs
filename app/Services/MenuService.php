@@ -53,7 +53,7 @@ use App\MoonShine\Resources\TriggerResource;
 use App\MoonShine\Resources\UnknownReportResource;
 use App\MoonShine\Resources\VideoStreamResource;
 use Illuminate\Support\Facades\Cache;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\Pages\Page;
 
 class MenuService
@@ -93,8 +93,8 @@ class MenuService
                     ['label' => 'Организации', 'class' => OrganizationResource::class, 'icon' => $this->iconFile('organization'), 'model' => Organization::class],
                     ['label' => 'Ключи', 'class' => KeyResource::class, 'icon' => $this->iconFile('btn-addkey'), 'model' => Key::class],
                     ['label' => 'Автомобили', 'class' => CarResource::class, 'icon' => $this->iconFile('car'), 'model' => Car::class],
-                    ['label' => 'Проезды', 'class' => PassageResource::class, 'icon' => $this->iconFile('route'), 'model' => Passage::class],
-                    ['label' => 'Правила проезда', 'class' => CarPassageRuleResource::class, 'icon' => $this->iconFile('list'), 'model' => CarPassageRule::class],
+                    ['label' => 'Проезды', 'class' => PassageResource::class, 'icon' => $this->iconFile('route'), 'model' => Passage::class, 'feature' => 'services.lpr.enabled'],
+                    ['label' => 'Правила проезда', 'class' => CarPassageRuleResource::class, 'icon' => $this->iconFile('list'), 'model' => CarPassageRule::class, 'feature' => 'services.lpr.enabled'],
                     ['label' => 'Правила прохода', 'class' => PersonPassageRuleResource::class, 'icon' => $this->iconFile('list'), 'model' => PersonPassageRule::class],
                     ['label' => 'Гости', 'class' => GuestResource::class, 'icon' => $this->iconFile('person'), 'model' => Guest::class],
                 ],

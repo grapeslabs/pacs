@@ -10,7 +10,7 @@ use MoonShine\Laravel\Resources\ModelResource;
 use MoonShine\UI\Fields\ID;
 use App\MoonShine\Fields\AvatarField;
 use MoonShine\UI\Fields\Text;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Support\ListOf;
 
 class ControllerResource extends BaseModelResource

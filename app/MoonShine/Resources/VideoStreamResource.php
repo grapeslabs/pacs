@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\CarTag;
 use App\Models\Setting;
 use App\Models\Stream;
@@ -23,7 +23,7 @@ use App\MoonShine\Pages\StreamLprZoneEditorPage;
 use App\MoonShine\Pages\StreamPlayer;
 use App\MoonShine\Pages\VideoStreamIndexPage;
 use MoonShine\Laravel\Pages\Crud\DetailPage;
-use MoonShine\Laravel\Pages\Crud\FormPage;
+use App\MoonShine\Pages\CustomFormPage;
 use App\Services\VideoAnalyticService;
 use Illuminate\Support\Facades\Http;
 use MoonShine\Contracts\Core\DependencyInjection\CoreContract;
@@ -31,8 +31,8 @@ use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use MoonShine\Laravel\Resources\ModelResource;
 use App\MoonShine\Pages\StreamFaceZoneEditorPage;
 use App\MoonShine\Pages\StreamMotionZonesEditorPage;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\Support\ListOf;
 use MoonShine\Contracts\UI\ComponentContract;
@@ -50,6 +50,7 @@ use MoonShine\UI\Fields\Text;
 use MoonShine\UI\Fields\Checkbox;
 use Log;
 use Exception;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class VideoStreamResource extends BaseModelResource
 {
@@ -74,9 +75,9 @@ class VideoStreamResource extends BaseModelResource
         return route('moonshine.resource.page', ['video-stream-resource', 'video-stream-index-page']);
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend(
+        return parent::rowButtons($default)->prepend(
             ActionButton::make('', fn($item) => route('moonshine.resource.page', ['video-stream-resource', 'stream-player', $item->id]))
                 ->class('js-player-button')
                 ->customView('components.action-icon-button', ['variant' => 'play'])
@@ -102,7 +103,7 @@ class VideoStreamResource extends BaseModelResource
         return [
             VideoStreamIndexPage::class,
             DetailPage::class,
-            FormPage::class,
+            CustomFormPage::class,
             StreamPlayer::class,
             StreamFaceZoneEditorPage::class,
             StreamMotionZonesEditorPage::class,
@@ -239,7 +240,7 @@ class VideoStreamResource extends BaseModelResource
                     ->description('Распознавание лиц, движения и ГРЗ')
                     ->offValue(0)
                     ->onValue(1)
-                    ->locked(!(boolean)Setting::where('key', 'face_recognition')->value('value'))
+                    ->locked(!(bool)Setting::where('key', 'face_recognition')->value('value'))
                     ->unlockUrl(app(SettingsPage::class)->getUrl()),
                 FeatureBox::make('Настройка AI аналитики')
                     ->icon(file_get_contents(public_path('icons/icon-feature.svg')))
@@ -366,7 +367,8 @@ class VideoStreamResource extends BaseModelResource
         ])->validate();
     }
 
-    public function saveFaceDetectionZone(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function saveFaceDetectionZone(CrudRequestContract $request): JsonResponse
     {
         $item = $this->getItem();
 
@@ -394,12 +396,13 @@ class VideoStreamResource extends BaseModelResource
         $item->va_options = $options;
         $item->save();
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Зона поиска сохранена!', ToastType::SUCCESS)
             ->redirect($this->getIndexPageUrl());
     }
 
-    public function saveMotionDetectionZones(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function saveMotionDetectionZones(CrudRequestContract $request): JsonResponse
     {
         $item = $this->getItem();
         $zoneData = $request->input('va_options->motion_detection_zones');
@@ -422,12 +425,13 @@ class VideoStreamResource extends BaseModelResource
         $item->va_options = $options;
         $item->save();
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Зоны детекции движения сохранены!', ToastType::SUCCESS)
             ->redirect($this->getIndexPageUrl());
     }
 
-    public function savePlateDetectionZone(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function savePlateDetectionZone(CrudRequestContract $request): JsonResponse
     {
         $item = $this->getItem();
 
@@ -454,7 +458,7 @@ class VideoStreamResource extends BaseModelResource
         $item->va_options = $options;
         $item->save();
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Зона распознавания ГРЗ сохранена!', ToastType::SUCCESS)
             ->redirect($this->getIndexPageUrl());
     }

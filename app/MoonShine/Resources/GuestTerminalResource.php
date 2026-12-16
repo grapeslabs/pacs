@@ -8,15 +8,16 @@ use App\MoonShine\Fields\CustomText;
 use App\MoonShine\Fields\SelectField;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
-use MoonShine\Laravel\Enums\Ability;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Support\Enums\Ability;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\UI\Components\ActionButton;
 use MoonShine\UI\Fields\ID;
 use MoonShine\UI\Fields\Preview;
 use MoonShine\UI\Fields\Switcher;
 use MoonShine\UI\Fields\Text;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class GuestTerminalResource extends BaseModelResource
 {
@@ -108,10 +109,12 @@ class GuestTerminalResource extends BaseModelResource
 
             SelectField::make('Статус', 'is_active')
                 ->options([
-                    1 => 'Активен',
-                    0 => 'Деактивирован',
+                    '1' => 'Активен',
+                    '0' => 'Деактивирован',
                 ])
-                ->default(1),
+                // bool-cast модели ('' / false) не совпадает с ключами options — отдаём строку '1'/'0'
+                ->changeFill(fn($item) => ($item->is_active ?? true) ? '1' : '0')
+                ->default('1'),
         ];
     }
 
@@ -249,22 +252,23 @@ class GuestTerminalResource extends BaseModelResource
         ]);
     }
 
-    public function regeneratePairingCode(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function regeneratePairingCode(CrudRequestContract $request): JsonResponse
     {
         $device = GuestTerminal::find($request->get('item_id'));
 
         if (!$device) {
-            return MoonShineJsonResponse::make()->toast('Терминал не найден', ToastType::ERROR);
+            return JsonResponse::make()->toast('Терминал не найден', ToastType::ERROR);
         }
 
         if ($device->token_hash) {
-            return MoonShineJsonResponse::make()->toast('Устройство уже привязано - код привязки не нужен', ToastType::ERROR);
+            return JsonResponse::make()->toast('Устройство уже привязано - код привязки не нужен', ToastType::ERROR);
         }
 
         $device->assignPairingCode();
         $device->save();
 
-        return MoonShineJsonResponse::make()->toast(
+        return JsonResponse::make()->toast(
             'Новый код привязки: ' . $this->formatCode($device->pairing_code)
             . ' (действует ' . GuestTerminal::PAIRING_CODE_TTL_HOURS . ' ч)',
             ToastType::SUCCESS

@@ -81,6 +81,7 @@
         margin: 0 !important;
         box-shadow: none !important;
         border: none !important;
+        outline: none !important;
         background: transparent;
         font-size: 15px;
         color: #343B41;
