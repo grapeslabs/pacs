@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\Bot;
 use App\Models\Stream;
 use App\Models\Tag;
@@ -18,12 +18,12 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\Rule;
 use MoonShine\UI\Components\ActionButton;
-use MoonShine\Laravel\MoonShineRequest;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\Contracts\UI\ActionButtonContract;
 use MoonShine\Contracts\UI\Collection\TableRowsContract;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use MoonShine\Laravel\Fields\Relationships\BelongsToMany;
 use MoonShine\Laravel\Resources\ModelResource;
@@ -35,6 +35,7 @@ use MoonShine\UI\Fields\Text;
 use MoonShine\UI\Fields\Select;
 use MoonShine\UI\Fields\Checkbox;
 use MoonShine\UI\Fields\Json;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class TriggerResource extends BaseModelResource
 {
@@ -55,9 +56,9 @@ class TriggerResource extends BaseModelResource
         return parent::activeActions()->except(Action::VIEW);
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend($this->testMessageButton());
+        return parent::rowButtons($default)->prepend($this->testMessageButton());
     }
 
     /** Кнопка-иконка «Отправить тестовое сообщение» через бота триггера. */
@@ -83,20 +84,21 @@ class TriggerResource extends BaseModelResource
         ]);
     }
 
-    public function sendTest(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function sendTest(CrudRequestContract $request): JsonResponse
     {
         $trigger = Trigger::query()->with('bot')->find($request->get('item_id'));
 
         if (! $trigger || ! $trigger->bot) {
-            return MoonShineJsonResponse::make()->toast('Бот не привязан к триггеру', ToastType::ERROR);
+            return JsonResponse::make()->toast('Бот не привязан к триггеру', ToastType::ERROR);
         }
 
         try {
             $trigger->bot->sendBroadcast('Тестовое сообщение от триггера «' . $trigger->name . '»');
 
-            return MoonShineJsonResponse::make()->toast('Тестовое сообщение отправлено', ToastType::SUCCESS);
+            return JsonResponse::make()->toast('Тестовое сообщение отправлено', ToastType::SUCCESS);
         } catch (\Throwable $e) {
-            return MoonShineJsonResponse::make()->toast('Ошибка отправки: ' . $e->getMessage(), ToastType::ERROR);
+            return JsonResponse::make()->toast('Ошибка отправки: ' . $e->getMessage(), ToastType::ERROR);
         }
     }
 

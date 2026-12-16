@@ -9,12 +9,13 @@ use MoonShine\UI\Fields\Text;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use MoonShine\UI\Components\ActionButton;
 use MoonShine\Support\ListOf;
-use MoonShine\Laravel\Enums\Ability;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Support\Enums\Ability;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Support\Enums\ToastType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class BotChatResource extends BaseModelResource
 {
@@ -55,9 +56,9 @@ class BotChatResource extends BaseModelResource
     }
 
     // Добавляем кнопку "Тест" в таблицу
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()
+        return parent::rowButtons($default)
             ->prepend(
                 ActionButton::make('Тест', fn(Model $item) => $this->getAsyncMethodUrl(
                     'sendTest',
@@ -81,18 +82,19 @@ class BotChatResource extends BaseModelResource
         ]);
     }
 
-    public function sendTest(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function sendTest(CrudRequestContract $request): JsonResponse
     {
         $chat = BotChat::query()->find($request->get('item_id'));
 
         if (! $chat) {
-            return MoonShineJsonResponse::make()->toast('Чат не найден', ToastType::ERROR);
+            return JsonResponse::make()->toast('Чат не найден', ToastType::ERROR);
         }
 
         $result = $chat->sendTestMessage();
         $success = (bool) ($result['success'] ?? false);
 
-        return MoonShineJsonResponse::make()->toast(
+        return JsonResponse::make()->toast(
             ($success ? '✅ ' : '❌ ') . ($result['message'] ?? 'Ошибка отправки'),
             $success ? ToastType::SUCCESS : ToastType::ERROR
         );
@@ -154,7 +156,7 @@ class BotChatResource extends BaseModelResource
         ];
     }
 
-    public function customQueryBuilder(?Builder $builder): static
+    public function customQueryBuilder(mixed $builder): static
     {
         // Если builder не передан, создаем новый запрос
         $query = $builder ?? $this->getModel()->newQuery();

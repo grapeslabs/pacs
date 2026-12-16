@@ -6,7 +6,7 @@ use App\Models\Setting;
 use App\MoonShine\InputExtensions\InputRotateToken;
 use App\Services\FrpService;
 use MoonShine\Core\Pages\Page;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\UI\Components\FormBuilder;
 use MoonShine\UI\Components\Layout\Box;

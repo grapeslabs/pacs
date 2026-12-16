@@ -18,7 +18,7 @@ class DetailCardController extends Controller
             throw new NotFoundHttpException();
         }
 
-        if (! $target->can(\MoonShine\Laravel\Enums\Ability::VIEW_ANY)) {
+        if (! $target->can(\MoonShine\Support\Enums\Ability::VIEW_ANY)) {
             throw new NotFoundHttpException();
         }
 

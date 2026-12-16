@@ -14,6 +14,7 @@ use MoonShine\UI\Fields\Checkbox;
 use MoonShine\UI\Fields\Number;
 use MoonShine\UI\Fields\Json;
 use MoonShine\UI\Fields\Password;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
 
 class SettingResource extends BaseModelResource
 {
@@ -22,12 +23,13 @@ class SettingResource extends BaseModelResource
     protected ?string $editModalTitle = 'Редактирование настройки';
     protected string $column = 'name';
 
-    protected function beforeSave(mixed $item): mixed
+    protected function beforeSave(DataWrapperContract $item): DataWrapperContract
     {
         $request = request()->all();
         $type = $request['type'] ?? Setting::TYPE_TEXT;
         $virtualKey = 'value_' . $type;
-        $item->value = $request[$virtualKey] ?? null;
+        $model = $item->getOriginal();
+        $model->value = $request[$virtualKey] ?? null;
         $virtualFields = [
             'value_' . Setting::TYPE_TEXT,
             'value_' . Setting::TYPE_TEXTAREA,
@@ -39,19 +41,19 @@ class SettingResource extends BaseModelResource
         ];
 
         foreach ($virtualFields as $field) {
-            unset($item->$field);
+            unset($model->$field);
         }
 
         return $item;
     }
 
-    protected function beforeCreating(mixed $item): mixed
+    protected function beforeCreating(DataWrapperContract $item): DataWrapperContract
     {
         $item = $this->beforeSave($item);
         return $item;
     }
 
-    protected function beforeUpdating(mixed $item): mixed
+    protected function beforeUpdating(DataWrapperContract $item): DataWrapperContract
     {
         $item = $this->beforeSave($item);
         return $item;

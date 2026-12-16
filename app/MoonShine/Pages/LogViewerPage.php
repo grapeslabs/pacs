@@ -7,7 +7,7 @@ namespace App\MoonShine\Pages;
 use App\MoonShine\Components\LogViewer;
 use App\Services\LogReaderService;
 use Illuminate\Support\Facades\Log;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Laravel\Pages\Page;
 use Throwable;

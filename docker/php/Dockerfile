@@ -1,8 +1,8 @@
-FROM php:8.4-fpm-alpine AS app
+FROM php:8.5-fpm-alpine AS app
 
 ARG UID
 ARG GID
-ARG FRPC_VERSION=0.71.0
+ARG FRPC_VERSION=0.72.0
 
 ENV UID=${UID}
 ENV GID=${GID}
@@ -29,7 +29,7 @@ RUN docker-php-ext-configure pcntl --enable-pcntl
 RUN docker-php-ext-configure gd --with-freetype --with-jpeg
 RUN docker-php-ext-install pdo_mysql pdo_pgsql pcntl zip gd
 
-ARG PHPEXT_REDIS_VERSION=6.1.0
+ARG PHPEXT_REDIS_VERSION=6.3.0
 RUN set -eux; \
     pecl bundle -d /usr/src/php/ext redis-${PHPEXT_REDIS_VERSION}; \
     docker-php-ext-install -j$(nproc) redis; \

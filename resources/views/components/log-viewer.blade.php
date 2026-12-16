@@ -73,10 +73,23 @@
     };
 @endphp
 
+<style>
+    .log-filters .form-group.moonshine-field > .form-label { display: none; }
+    .btn.log-btn {
+        background-color: #ffffff;
+        color: #7F7F9D;
+        border: 1px solid #EAEDFB;
+    }
+    .btn.log-btn:hover {
+        background-color: #F6F7FC;
+        color: #4E4E61;
+    }
+</style>
+
 <div>
     <div class="box" style="margin-bottom: 1rem;">
         <div class="box-body">
-            <form method="GET" action="{{ $state['page_url'] }}"
+            <form method="GET" action="{{ $state['page_url'] }}" class="log-filters"
                   style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
 
                 <div style="display: flex; flex-direction: column; gap: 0.35rem; min-width: 240px;">
@@ -96,7 +109,7 @@
 
                 <div style="display: flex; gap: 0.5rem;">
                     <button type="submit" class="btn btn-primary">Показать</button>
-                    <a href="{{ $state['page_url'] }}?source={{ $state['source'] }}" class="btn">Сбросить</a>
+                    <a href="{{ $state['page_url'] }}?source={{ $state['source'] }}" class="btn log-btn">Сбросить</a>
                 </div>
 
                 <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; width: 100%;">
@@ -135,15 +148,15 @@
                 </div>
 
                 <div style="display: flex; gap: 0.5rem;">
-                    <a href="{{ $queryFor([]) }}" class="btn">Обновить</a>
-                    <a href="{{ $state['download_url'] }}" class="btn">Скачать</a>
+                    <a href="{{ $queryFor([]) }}" class="btn log-btn">Обновить</a>
+                    <a href="{{ $state['download_url'] }}" class="btn log-btn">Скачать</a>
 
                     @if($state['writable'])
                         <form method="POST" action="{{ $state['clear_url'] }}"
                               onsubmit="return confirm('Очистить логи «{{ $sourceLabel }}»? Записи будут удалены безвозвратно.')">
                             @csrf
                             <input type="hidden" name="source" value="{{ $state['source'] }}">
-                            <button type="submit" class="btn btn-secondary">Очистить</button>
+                            <button type="submit" class="btn log-btn">Очистить</button>
                         </form>
                     @endif
                 </div>

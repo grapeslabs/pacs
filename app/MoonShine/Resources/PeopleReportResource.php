@@ -9,7 +9,7 @@ use App\MoonShine\Fields\AvatarField;
 use App\MoonShine\Fields\IconTextField;
 use App\MoonShine\Fields\SelectField;
 use Illuminate\Contracts\Database\Eloquent\Builder;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Handlers\Handler;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
 use MoonShine\Support\Enums\SortDirection;

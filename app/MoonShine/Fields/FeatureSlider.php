@@ -81,9 +81,9 @@ class FeatureSlider extends Field
         return $this->step;
     }
 
-    public function wrapperStyle(string $style): static
+    public function wrapperStyle(string|array $styles): static
     {
-        $this->wrapperStyle = $style;
+        $this->wrapperStyle = is_array($styles) ? implode(';', $styles) : $styles;
         return $this;
     }
 

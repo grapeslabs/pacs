@@ -8,21 +8,22 @@ use App\MoonShine\Fields\CustomText;
 use App\MoonShine\Fields\SelectField;
 use App\MoonShine\Pages\BotFormPage;
 use MoonShine\Contracts\Core\DependencyInjection\FieldsContract;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
 use MoonShine\UI\Fields\ID;
 use MoonShine\UI\Fields\Text;
 use MoonShine\UI\Fields\Select;
 use MoonShine\UI\Fields\Url;
 use MoonShine\Laravel\Pages\Crud\IndexPage;
 use MoonShine\Support\ListOf;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Fields\Relationships\HasMany;
 use MoonShine\UI\Components\ActionButton;
 use MoonShine\Laravel\Notifications\MoonShineNotification;
 use MoonShine\Support\Enums\SortDirection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Crud\JsonResponse as MoonShineJsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use App\Models\BotChat;
 
 class BotResource extends BaseModelResource
@@ -148,9 +149,12 @@ class BotResource extends BaseModelResource
     }
 
 
-    protected function afterSave(mixed $item, FieldsContract $fields): mixed
+    protected function afterSave(DataWrapperContract $item, FieldsContract $fields): DataWrapperContract
     {
-        $this->syncChats($item);
+        $model = $item->getOriginal();
+        if ($model instanceof Model) {
+            $this->syncChats($model);
+        }
         return parent::afterSave($item, $fields);
     }
 
@@ -244,9 +248,9 @@ class BotResource extends BaseModelResource
     }
 
     // Кнопки индексной страницы
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons();
+        return parent::rowButtons($default);
 
     }
 
@@ -324,7 +328,7 @@ class BotResource extends BaseModelResource
         ];
     }
 
-    public function testChat(MoonShineRequest $request): JsonResponse
+    public function testChat(CrudRequestContract $request): MoonShineJsonResponse
     {
         try {
             // Получаем ID чата из параметров

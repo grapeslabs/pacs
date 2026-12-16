@@ -14,7 +14,7 @@ use App\MoonShine\Fields\SelectField;
 use Closure;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\Laravel\TypeCasts\ModelDataWrapper;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\UI\Fields\ID;
@@ -28,6 +28,7 @@ class CarPassageRuleResource extends BaseModelResource
     protected array $with = ['carTags', 'people', 'cars', 'passages'];
     protected ?string $editModalTitle = 'Редактирование правила проезда';
     protected string $column = 'name';
+    protected bool $detailSidebar = true;
 
     private const TYPE_OPTIONS = [
         CarPassageRule::TYPE_ALLOW => ['label' => 'Разрешить', 'color' => 'green'],
@@ -55,6 +56,86 @@ class CarPassageRuleResource extends BaseModelResource
         ];
     }
 
+
+    public function detailSidebarData(Model $item): array
+    {
+        $item->loadMissing(['carTags', 'people', 'cars', 'passages']);
+
+        $isAllow = $item->type === CarPassageRule::TYPE_ALLOW;
+
+        $tagItems = fn (array $tags): array => $tags ?: ['—'];
+
+        return [
+            'title' => 'Правило проезда',
+            'hero' => [
+                'title' => $item->name,
+                'icon' => $this->iconFile('plate'),
+                'badges' => [
+                    [
+                        'text' => self::TYPE_OPTIONS[$item->type]['label'] ?? $item->type,
+                        'icon' => $isAllow ? $this->iconFile('accept') : $this->iconFile('deny'),
+                    ],
+                    ['text' => self::DIRECTION_OPTIONS[$item->direction]['label'] ?? $item->direction],
+                    ['text' => $item->is_active ? 'Активно' : 'Отключено'],
+                ],
+            ],
+            'banner' => $item->is_active ? null : [
+                'tone' => 'warn',
+                'icon' => $this->iconFile('warning'),
+                'text' => 'Правило отключено и не влияет на проезд автотранспорта.',
+            ],
+            'sections' => [
+                [
+                    'icon' => $this->iconFile('tag'),
+                    'title' => 'Теги автомобилей',
+                    'tags' => $tagItems($item->carTags->pluck('name')->all()),
+                ],
+                [
+                    'icon' => $this->iconFile('person'),
+                    'title' => 'Персоны',
+                    'items' => $item->people->isNotEmpty()
+                        ? $item->people->map(fn (Person $p): array => [
+                            'icon' => $this->iconFile('person'),
+                            'title' => $p->getFullName(),
+                            'subtitle' => $p->organization?->short_name ?: 'Персона',
+                        ])->all()
+                        : [['icon' => $this->iconFile('person'), 'title' => 'Не заданы', 'subtitle' => 'Правило без персонального списка']],
+                ],
+                [
+                    'icon' => $this->iconFile('car'),
+                    'title' => 'Автомобили',
+                    'items' => $item->cars->isNotEmpty()
+                        ? $item->cars->map(fn (Car $c): array => [
+                            'icon' => $this->iconFile('car'),
+                            'title' => $c->license_plate,
+                            'subtitle' => trim(($c->brand?->name ?? '') . ' ' . ($c->color?->name ?? '')) ?: 'Автомобиль',
+                        ])->all()
+                        : [['icon' => $this->iconFile('car'), 'title' => 'Не заданы', 'subtitle' => 'Отбор по тегам и персонам']],
+                ],
+                [
+                    'icon' => $this->iconFile('route'),
+                    'title' => 'Проезды',
+                    'items' => $item->passages->isNotEmpty()
+                        ? $item->passages->map(fn (Passage $p): array => [
+                            'icon' => $this->iconFile('route'),
+                            'title' => $p->name,
+                            'subtitle' => 'Проезд',
+                        ])->all()
+                        : [['icon' => $this->iconFile('route'), 'title' => 'Все проезды', 'subtitle' => 'Ограничение по проездам не задано']],
+                ],
+                [
+                    'icon' => $this->iconFile('comment'),
+                    'title' => 'Комментарий',
+                    'single' => true,
+                    'text' => $item->comment ?: '—',
+                ],
+            ],
+            'footer' => [
+                ['spacer' => true],
+                ['html' => $this->detailEditButtonHtml($item)],
+            ],
+        ];
+    }
 
     public function indexFields(): iterable
     {
@@ -166,7 +247,7 @@ class CarPassageRuleResource extends BaseModelResource
         ];
     }
 
-    public function modifySaveResponse(MoonShineJsonResponse $response): MoonShineJsonResponse
+    public function modifySaveResponse(JsonResponse $response): JsonResponse
     {
         $item = $this->getItem();
 

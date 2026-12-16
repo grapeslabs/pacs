@@ -24,7 +24,6 @@ class DashboardQueriesTest extends TestCase
 
         $page = $this->app->make(Dashboard::class);
         $components = new \ReflectionMethod($page, 'components');
-        $components->setAccessible(true);
         $components->invoke($page);
 
         return $queries;
@@ -40,7 +39,10 @@ class DashboardQueriesTest extends TestCase
 
         $total = array_filter(
             $queries,
-            fn (string $sql) => $sql === 'select count(*) as aggregate from "streams" where "streams"."deleted_at" is null',
+            fn (string $sql) => str_contains($sql, 'count(*)')
+                && str_contains($sql, 'from "streams"')
+                && str_contains($sql, '"deleted_at" is null')
+                && ! str_contains($sql, 'created_at'),
         );
 
         $ai = array_filter($queries, fn (string $sql) => str_contains($sql, 'global_enable'));

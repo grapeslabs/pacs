@@ -6,7 +6,7 @@ use App\Models\Storage;
 use App\MoonShine\Fields\CustomNumber;
 use App\MoonShine\Fields\CustomPassword;
 use App\MoonShine\Fields\CustomText;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Support\ListOf;
 use MoonShine\UI\Components\Layout\Div;
 use MoonShine\UI\Components\Layout\Divider;

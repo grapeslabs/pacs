@@ -8,10 +8,13 @@ use App\MoonShine\Components\FilterSidebar;
 use App\MoonShine\Components\SearchField;
 use App\MoonShine\Resources\PersonResource;
 use App\MoonShine\Resources\VideoStreamResource;
-use MoonShine\Laravel\Forms\FiltersForm;
-use MoonShine\Laravel\Enums\Ability;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Contracts\UI\ActionButtonContract;
+use MoonShine\Contracts\UI\ComponentContract;
+use MoonShine\Crud\Forms\FiltersForm;
+use MoonShine\Support\Enums\Ability;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Pages\Crud\IndexPage;
+use MoonShine\Support\ListOf;
 use MoonShine\UI\Components\ActionButton;
 use MoonShine\UI\Components\ActionGroup;
 use MoonShine\UI\Components\Heading;
@@ -21,6 +24,65 @@ use MoonShine\UI\Components\Layout\Flex;
 class CustomIndexPage extends IndexPage
 {
     protected string $safeModalName = 'universal-safe-modal';
+
+    protected function mainLayer(): array
+    {
+        return [
+            ...$this->getPageButtons(),
+            ...parent::mainLayer(),
+        ];
+    }
+
+    protected function getTopButtons(): array
+    {
+        return [];
+    }
+
+    protected function buttons(): ListOf
+    {
+        $resource = $this->getResource();
+
+        if (! method_exists($resource, 'rowButtons')) {
+            return parent::buttons();
+        }
+
+        return $resource->rowButtons(parent::buttons());
+    }
+
+    protected function modifyDetailButton(ActionButtonContract $button): ActionButtonContract
+    {
+        $resource = $this->getResource();
+
+        if (! method_exists($resource, 'modifyDetailButton')) {
+            return $button;
+        }
+
+        return $resource->modifyDetailButton($button);
+    }
+
+    protected function modifyEditButton(ActionButtonContract $button): ActionButtonContract
+    {
+        $resource = $this->getResource();
+
+        if (! method_exists($resource, 'modifyEditButton')) {
+            return $button;
+        }
+
+        return $resource->modifyEditButton($button);
+    }
+
+    protected function modifyListComponent(ComponentContract $component): ComponentContract
+    {
+        $resource = $this->getResource();
+
+        if (! method_exists($resource, 'modifyListComponent')) {
+            return $component;
+        }
+
+        $modified = $resource->modifyListComponent($component);
+
+        return $modified instanceof ComponentContract ? $modified : $component;
+    }
 
     public function getPageButtons(): array
     {

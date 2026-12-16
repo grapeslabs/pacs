@@ -4,23 +4,25 @@ namespace App\MoonShine\Resources;
 
 use App\MoonShine\Handlers\CsvExportHandler;
 use App\Models\ExportTask;
+use App\MoonShine\Pages\CustomFormPage;
 use App\MoonShine\Pages\CustomIndexPage;
 use App\MoonShine\Traits\HasUndoNotification;
 use Illuminate\Database\Eloquent\Model;
 use MoonShine\Contracts\Core\DependencyInjection\FieldsContract;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
 use Closure;
 use MoonShine\Contracts\UI\ActionButtonContract;
 use MoonShine\Contracts\UI\ComponentContract;
 use MoonShine\Contracts\UI\FormBuilderContract;
+use MoonShine\Crud\Resources\CrudResource;
 use MoonShine\ImportExport\Contracts\HasImportExportContract;
 use MoonShine\UI\Components\Table\TableBuilder;
 use MoonShine\ImportExport\ExportHandler;
 use MoonShine\ImportExport\ImportHandler;
 use MoonShine\ImportExport\Traits\ImportExportConcern;
-use MoonShine\Laravel\Enums\Ability;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Ability;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Pages\Crud\DetailPage;
-use MoonShine\Laravel\Pages\Crud\FormPage;
 use MoonShine\Laravel\Resources\ModelResource;
 use MoonShine\Support\Enums\HttpMethod;
 use MoonShine\Support\ListOf;
@@ -57,6 +59,7 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
     {
         return [
             'restoreWithUndo' => Ability::RESTORE,
+            'restoreMassWithUndo' => Ability::RESTORE,
         ];
     }
 
@@ -433,6 +436,19 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
     }
 
     /** URL списка ресурса с применённым фильтром (для переходов из карточки). */
+    protected function prepareFilters(): ?\MoonShine\Contracts\Core\DependencyInjection\FieldsContract
+    {
+        $filters = parent::prepareFilters();
+
+        foreach ($filters?->onlyFields() ?? [] as $filter) {
+            if (method_exists($filter, 'escapeOnApply')) {
+                $filter->escapeOnApply(static fn (): bool => false);
+            }
+        }
+
+        return $filters;
+    }
+
     public function filteredIndexUrl(self $resource, array $filters): string
     {
         $url = $resource->getIndexPageUrl();
@@ -455,17 +471,16 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
             ]);
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        $buttons = parent::indexButtons();
         if (! $this->isEditInModal()) {
-            return $buttons;
+            return $default;
         }
         return (new ListOf(ActionButton::class, [
             match (true) {
                 $this->detailModal   => $this->getDetailModalButton(),
                 $this->detailSidebar => $this->getDetailSidebarButton(),
-                default              => $this->getDetailButton(),
+                default              => $this->modifyDetailButton($this->getDetailButton()),
             },
             $this->getSafeEditButton(),
             $this->getDeleteButton(),
@@ -541,6 +556,13 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
     {
         if ($component instanceof TableBuilder) {
             $component->customView('components.table.builder');
+            if ($this->stickyTable) {
+                $component->sticky();
+            }
+            $trAttributes = $this->trAttributes();
+            if ($trAttributes !== null) {
+                $component->trAttributes($trAttributes);
+            }
         }
         return $component;
     }
@@ -563,7 +585,7 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
         return [
             CustomIndexPage::class,
             DetailPage::class,
-            FormPage::class,
+            CustomFormPage::class,
         ];
 
     }
@@ -577,7 +599,7 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
         return $method->getDeclaringClass()->getName() === static::class;
     }
 
-    protected function modifyDetailButton(ActionButtonContract $button): ActionButtonContract
+    public function modifyDetailButton(ActionButtonContract $button): ActionButtonContract
     {
         if (! $this->hasDetailView()) {
             return $button->canSee(fn() => false);
@@ -585,7 +607,7 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
         return $button->customAttributes(['style' => 'display: none !important;']);
     }
 
-    protected function modifyEditButton(ActionButtonContract $button): ActionButtonContract
+    public function modifyEditButton(ActionButtonContract $button): ActionButtonContract
     {
         return $button
             ->icon($this->iconFile('pencil'), true)
@@ -615,10 +637,11 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
     }
 
     public function getDeleteButton(
+        ?CrudResource $resource = null,
         ?string $componentName = null,
         ?string $redirectAfterDelete = null,
         bool $isAsync = true,
-        string $modalName = 'resource-delete-modal',
+        ?string $modalName = 'resource-delete-modal',
     ): ActionButtonContract {
         return ActionButton::make(
             '',
@@ -658,10 +681,11 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
      * ids собираются вендорным actions() в href через ->bulk().
      */
     public function getMassDeleteButton(
+        ?CrudResource $resource = null,
         ?string $componentName = null,
         ?string $redirectAfterDelete = null,
         bool $isAsync = true,
-        string $modalName = 'resource-mass-delete-modal',
+        ?string $modalName = null,
     ): ActionButtonContract {
         $componentName ??= $this->getListComponentName();
 
@@ -736,22 +760,12 @@ class BaseModelResource extends ModelResource implements HasImportExportContract
             ->add($excelHandler)
             ->add($csvHandler);
     }
-    public function delete(mixed $item, ?FieldsContract $fields = null): bool
+    protected function afterDeleted(DataWrapperContract $item): DataWrapperContract
     {
-        if (! $this->softDelete) {
-            return parent::delete($item, $fields);
-        }
-
-        $item = $this->beforeDeleting($item);
-
-        return (bool) tap($item->delete(), fn (): mixed => $this->afterDeleted($item));
-    }
-
-    protected function afterDeleted(mixed $item): mixed
-    {
-        if($this->softDelete) {
-            if ($item instanceof Model) {
-                $this->notifyDeletedWithUndo($item);
+        if ($this->softDelete) {
+            $model = $item->getOriginal();
+            if ($model instanceof Model) {
+                $this->notifyDeletedWithUndo($model);
             }
         }
         return $item;

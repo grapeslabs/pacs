@@ -18,10 +18,11 @@ use App\MoonShine\Fields\SelectField;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\UI\Fields\ID;
 use MoonShine\UI\Fields\Switcher;
 use MoonShine\UI\Fields\Text;
+use MoonShine\Contracts\Core\TypeCasts\DataWrapperContract;
 
 class PersonPassageRuleResource extends BaseModelResource
 {
@@ -29,6 +30,7 @@ class PersonPassageRuleResource extends BaseModelResource
     protected string $title = 'Правила прохода';
     protected array $with = ['people', 'personTags', 'keys', 'controllers'];
     protected string $column = 'name';
+    protected bool $detailSidebar = true;
 
     private const TYPE_OPTIONS = [
         PersonPassageRule::TYPE_ALLOW => ['label' => 'Разрешить', 'color' => 'green'],
@@ -45,6 +47,83 @@ class PersonPassageRuleResource extends BaseModelResource
         return [
             'title' => 'Удалить правила прохода?',
             'text'  => '«' . ($item->name ?: 'Без имени') . '» будет удалена из базы.',
+        ];
+    }
+
+    public function detailSidebarData(Model $item): array
+    {
+        $item->loadMissing(['people', 'personTags', 'keys', 'controllers']);
+
+        $isAllow = $item->type === PersonPassageRule::TYPE_ALLOW;
+
+        return [
+            'title' => 'Правило прохода',
+            'hero' => [
+                'title' => $item->name,
+                'icon' => $this->iconFile('person'),
+                'badges' => [
+                    [
+                        'text' => self::TYPE_OPTIONS[$item->type]['label'] ?? $item->type,
+                        'icon' => $isAllow ? $this->iconFile('accept') : $this->iconFile('deny'),
+                    ],
+                    ['text' => $item->is_active ? 'Активно' : 'Отключено'],
+                ],
+            ],
+            'banner' => $item->is_active ? null : [
+                'tone' => 'warn',
+                'icon' => $this->iconFile('warning'),
+                'text' => 'Правило отключено и не влияет на проход персонала.',
+            ],
+            'sections' => [
+                [
+                    'icon' => $this->iconFile('persons'),
+                    'title' => 'Персоны',
+                    'items' => $item->people->isNotEmpty()
+                        ? $item->people->map(fn (Person $p): array => [
+                            'icon' => $this->iconFile('person'),
+                            'title' => $p->getFullName(),
+                            'subtitle' => $p->organization?->short_name ?: 'Персона',
+                        ])->all()
+                        : [['icon' => $this->iconFile('person'), 'title' => 'Не заданы', 'subtitle' => 'Отбор по тегам и ключам']],
+                ],
+                [
+                    'icon' => $this->iconFile('tag'),
+                    'title' => 'Теги персон',
+                    'tags' => $item->personTags->pluck('name')->all() ?: ['—'],
+                ],
+                [
+                    'icon' => $this->iconFile('btn-addkey'),
+                    'title' => 'Ключи и карты',
+                    'items' => $item->keys->isNotEmpty()
+                        ? $item->keys->map(fn (Key $k): array => [
+                            'icon' => $this->iconFile('btn-addkey'),
+                            'title' => $k->key,
+                            'subtitle' => 'Карта ' . $k->type . ($k->is_active ? '' : ' · заблокирована'),
+                        ])->all()
+                        : [['icon' => $this->iconFile('btn-addkey'), 'title' => 'Не заданы', 'subtitle' => 'Правило не привязано к конкретным картам']],
+                ],
+                [
+                    'icon' => $this->iconFile('computer'),
+                    'title' => 'Контроллеры СКУД',
+                    'items' => $item->controllers->isNotEmpty()
+                        ? $item->controllers->map(fn (GrapeslabsSkudController $c): array => [
+                            'icon' => $this->iconFile('computer'),
+                            'title' => $c->serial_number,
+                            'subtitle' => (string) $c->type_label,
+                        ])->all()
+                        : [['icon' => $this->iconFile('computer'), 'title' => 'Все контроллеры', 'subtitle' => 'Ограничение по оборудованию не задано']],
+                ],
+                [
+                    'icon' => $this->iconFile('comment'),
+                    'title' => 'Комментарий',
+                    'single' => true,
+                    'text' => $item->comment ?: '—',
+                ],
+            ],
+            'footer' => [
+                ['spacer' => true],
+                ['html' => $this->detailEditButtonHtml($item)],
+            ],
         ];
     }
 
@@ -194,25 +273,27 @@ class PersonPassageRuleResource extends BaseModelResource
             ->toArray();
     }
 
-    protected function beforeUpdating(mixed $item): mixed
+    protected function beforeUpdating(DataWrapperContract $item): DataWrapperContract
     {
-        $this->oldControllerIds = $item->controllers()->get(['grapeslabs_skud_controllers.id'])->pluck('id')->all();
-        $this->oldScope = $this->ruleScope($item);
+        $model = $item->getOriginal();
+        $this->oldControllerIds = $model->controllers()->get(['grapeslabs_skud_controllers.id'])->pluck('id')->all();
+        $this->oldScope = $this->ruleScope($model);
 
         return $item;
     }
 
-    protected function beforeDeleting(mixed $item): mixed
+    protected function beforeDeleting(DataWrapperContract $item): DataWrapperContract
     {
-        $this->oldControllerIds = $item->controllers()->get(['grapeslabs_skud_controllers.id'])->pluck('id')->all();
-        $this->oldScope = $this->ruleScope($item);
+        $model = $item->getOriginal();
+        $this->oldControllerIds = $model->controllers()->get(['grapeslabs_skud_controllers.id'])->pluck('id')->all();
+        $this->oldScope = $this->ruleScope($model);
 
         return $item;
     }
 
-    protected function afterCreated(mixed $item): mixed
+    protected function afterCreated(DataWrapperContract $item): DataWrapperContract
     {
-        $fresh = $item->fresh();
+        $fresh = $item->getOriginal()->fresh();
 
         $this->dispatchPush(
             $this->ruleControllerIds($fresh),
@@ -222,9 +303,9 @@ class PersonPassageRuleResource extends BaseModelResource
         return $item;
     }
 
-    protected function afterUpdated(mixed $item): mixed
+    protected function afterUpdated(DataWrapperContract $item): DataWrapperContract
     {
-        $fresh = $item->fresh();
+        $fresh = $item->getOriginal()->fresh();
 
         $affected = collect($this->oldControllerIds)
             ->merge($this->ruleControllerIds($fresh))
@@ -240,7 +321,7 @@ class PersonPassageRuleResource extends BaseModelResource
         return $item;
     }
 
-    protected function afterDeleted(mixed $item): mixed
+    protected function afterDeleted(DataWrapperContract $item): DataWrapperContract
     {
         $scope = $this->mergeScopes([$this->oldScope]);
         $controllerIds = collect($this->oldControllerIds);
@@ -345,7 +426,7 @@ class PersonPassageRuleResource extends BaseModelResource
         $this->syncQueued = true;
     }
 
-    public function modifySaveResponse(MoonShineJsonResponse $response): MoonShineJsonResponse
+    public function modifySaveResponse(JsonResponse $response): JsonResponse
     {
         if ($this->syncQueued) {
             $response->toast(

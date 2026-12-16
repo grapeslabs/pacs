@@ -7,9 +7,10 @@
 </div>
 
 <style>
-    .ms-search { position: relative; width: 100%; max-width: 380px; }
+    .ms-search { position: relative; width: 360px; max-width: 100%; flex: 0 1 360px; }
     .ms-search .search-form,
     .ms-search .ms-search-group { width: 100%; }
+    .ms-search .search-form { max-width: none; height: auto; }
     .ms-search .ms-search-group { position: relative; display: flex; align-items: center; }
 
     .ms-search .ms-search-input {

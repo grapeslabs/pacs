@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use MoonShine\Contracts\UI\ComponentContract;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Laravel\Pages\Page;
-use MoonShine\Laravel\Traits\WithComponentsPusher;
+use MoonShine\Crud\Traits\WithComponentsPusher;
 use MoonShine\MenuManager\Attributes\SkipMenu;
 use MoonShine\Support\Enums\FormMethod;
 use MoonShine\UI\Components\FormBuilder;

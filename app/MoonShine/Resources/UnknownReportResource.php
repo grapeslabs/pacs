@@ -4,7 +4,7 @@ namespace App\MoonShine\Resources;
 
 use App\Jobs\MarkReportsIdentified;
 use Illuminate\Support\Facades\DB;
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Models\Person;
 use App\Models\Organization;
 use App\Models\Tag;
@@ -20,13 +20,13 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use MoonShine\ImportExport\Contracts\HasImportExportContract;
 use MoonShine\ImportExport\Traits\ImportExportConcern;
-use MoonShine\Laravel\Enums\Action;
+use MoonShine\Support\Enums\Action;
 use MoonShine\Laravel\Handlers\Handler;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use MoonShine\Laravel\Fields\Relationships\BelongsTo;
-use MoonShine\Laravel\MoonShineRequest;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\Support\Enums\SortDirection;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\Support\ListOf;
@@ -41,6 +41,7 @@ use MoonShine\UI\Fields\Image;
 use MoonShine\UI\Fields\Select;
 use MoonShine\UI\Fields\Text;
 use App\MoonShine\Fields\CustomTextarea;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class UnknownReportResource extends BaseModelResource
 {
@@ -93,9 +94,9 @@ class UnknownReportResource extends BaseModelResource
         ];
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()->prepend($this->getIdentificationButton());
+        return parent::rowButtons($default)->prepend($this->getIdentificationButton());
     }
 
     protected function getIdentificationButton(): ActionButton
@@ -169,7 +170,8 @@ class UnknownReportResource extends BaseModelResource
         ]);
     }
 
-    public function getIdentifyForm(MoonShineRequest $request): string
+    #[AsyncMethod]
+    public function getIdentifyForm(CrudRequestContract $request): string
     {
         $itemId = $request->get('item_id');
         $item = VideoAnalyticReport::find($itemId);
@@ -276,7 +278,8 @@ class UnknownReportResource extends BaseModelResource
             ->submit('Сохранить', ['class' => 'js-form-sidebar-submit']);
     }
 
-    public function savePerson(MoonShineRequest $request)
+    #[AsyncMethod]
+    public function savePerson(CrudRequestContract $request)
     {
         $data = $request->all();
         $report = VideoAnalyticReport::find($request->get('item_id'));
@@ -306,12 +309,12 @@ class UnknownReportResource extends BaseModelResource
 
         MarkReportsIdentified::dispatch($person->grapesva_uuid);
 
-        return MoonShineJsonResponse::make()
+        return JsonResponse::make()
             ->toast('Персона успешно идентифицирована!', ToastType::SUCCESS)
             ->redirect($this->getUrl());
     }
 
-    protected function collectIdentifyPhotos(MoonShineRequest $request, ?VideoAnalyticReport $report): array
+    protected function collectIdentifyPhotos(CrudRequestContract $request, ?VideoAnalyticReport $report): array
     {
         $photos = [];
 

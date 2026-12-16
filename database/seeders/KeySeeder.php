@@ -37,12 +37,20 @@ class KeySeeder extends Seeder
         $totalKeys = 0;
         foreach ($people as $person) {
             $keyCount = rand(1, 3);
-            
+
             for ($i = 0; $i < $keyCount; $i++) {
+                $blocked = fake()->boolean(10);
+                $hasExpiry = fake()->boolean(30);
+
                 Key::create([
                     'key' => $this->generateMifareKey(),
                     'type' => 'Mifare',
                     'person_id' => $person->id,
+                    'is_active' => ! $blocked,
+                    'issued_at' => now()->subDays(rand(30, 400))->toDateString(),
+                    'expires_at' => $hasExpiry
+                        ? now()->addDays(fake()->randomElement([-10, 30, 90, 365]))->toDateString()
+                        : null,
                     'created_at' => now()->subDays(rand(1, 365)),
                     'updated_at' => now()->subDays(rand(1, 365)),
                 ]);
@@ -72,22 +80,31 @@ class KeySeeder extends Seeder
                 'key' => 'A1B2C3D4E5F67890',
                 'type' => 'Mifare',
                 'person_id' => Person::inRandomOrder()->first()->id,
+                'is_active' => true,
+                'issued_at' => now()->subDays(200)->toDateString(),
+                'expires_at' => null,
                 'created_at' => now()->subDays(10),
                 'updated_at' => now()->subDays(10),
             ],
             [
                 'key' => '1234567890ABCDEF',
-                'type' => 'Mifare', 
+                'type' => 'Mifare',
                 'person_id' => Person::inRandomOrder()->first()->id,
+                'is_active' => false,
+                'issued_at' => now()->subDays(150)->toDateString(),
+                'expires_at' => null,
                 'created_at' => now()->subDays(20),
-                'updated_at' => now()->subDays(20),
+                'updated_at' => now()->subDays(1),
             ],
             [
                 'key' => 'FEDCBA0987654321',
                 'type' => 'Mifare',
                 'person_id' => Person::inRandomOrder()->first()->id,
+                'is_active' => true,
+                'issued_at' => now()->subDays(100)->toDateString(),
+                'expires_at' => now()->addDays(60)->toDateString(),
                 'created_at' => now()->subDays(30),
-                'updated_at' => now()->subDays(30),
+                'updated_at' => now()->subDays(5),
             ],
         ];
 

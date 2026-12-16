@@ -11,7 +11,7 @@ use App\MoonShine\Components\FormSidebar;
 use App\MoonShine\Components\UnsavedChangesModal;
 use MoonShine\AssetManager\Css;
 use MoonShine\AssetManager\Js;
-use MoonShine\Laravel\Components\Fragment;
+use MoonShine\Crud\Components\Fragment;
 use MoonShine\Laravel\Layouts\AppLayout;
 use MoonShine\Contracts\ColorManager\ColorManagerContract;
 use MoonShine\UI\Components\Layout\Body;
@@ -42,8 +42,9 @@ final class MoonShineLayout extends AppLayout
     {
         return [
             ...parent::assets(),
-            Css::make('/css/moonshine-custom.css'),
+            Css::make('/css/moonshine-custom.css?u=2026121501'),
             Js::make('/js/force-light.js'),
+            Js::make('/js/alpine-collapse.js?u=2026121601'),
         ];
     }
 
@@ -56,18 +57,15 @@ final class MoonShineLayout extends AppLayout
     {
         return Sidebar::make([
             CustomSidebar::make(),
-        ])
-            ->customAttributes([
-                'x-effect' => '$el.classList.toggle("_is-opened", asideMenuOpen)',
-            ]);
+        ]);
     }
 
     protected function colors(ColorManagerContract $colorManager): void
     {
         parent::colors($colorManager);
-        $colorManager->primary('transparent');
-        $colorManager->secondary('transparent');
-        $colorManager->errorBg('transparent');
+        $colorManager->primary('#7E92F8');
+        $colorManager->secondary('#7E92F8');
+        $colorManager->errorBg('#B3372E');
     }
 
     protected function withTitle(): bool

@@ -43,6 +43,7 @@ class Dashboard extends Page
     protected function components(): iterable
     {
         $vaEnabled = (bool) config('services.va.enabled');
+        $msEnabled = (bool) config('services.ms.enabled');
 
         $personUrl = app(PersonResource::class)->getUrl();
         $keyUrl = app(KeyResource::class)->getUrl();
@@ -67,31 +68,31 @@ class Dashboard extends Page
                         greeting: $this->greeting(),
                         name: $firstName,
                         today: $this->todayLabel(),
-                        streamsUrl: $streamUrl,
+                        streamsUrl: $msEnabled ? $streamUrl : null,
                     ),
                 ])->columnSpan(6),
                 Column::make([
-                    QuickActions::make([
+                    QuickActions::make(array_values(array_filter([
                         ['label' => 'Добавить персону', 'url' => $personUrl, 'icon' => (string) file_get_contents(public_path('icons/person.svg'))],
                         ['label' => 'Добавить ключ', 'url' => $keyUrl, 'icon' => (string) file_get_contents(public_path('icons/btn-addkey.svg'))],
-                        ['label' => 'Добавить камеру', 'url' => $streamUrl, 'icon' => (string) file_get_contents(public_path('icons/camera.svg'))],
-                        ['label' => 'Добавить триггер', 'url' => $triggerUrl, 'icon' => (string) file_get_contents(public_path('icons/lightning.svg'))],
-                    ]),
+                        $msEnabled ? ['label' => 'Добавить камеру', 'url' => $streamUrl, 'icon' => (string) file_get_contents(public_path('icons/camera.svg'))] : null,
+                        $vaEnabled ? ['label' => 'Добавить триггер', 'url' => $triggerUrl, 'icon' => (string) file_get_contents(public_path('icons/lightning.svg'))] : null,
+                    ]))),
                 ])->columnSpan(6),
             ])->style('margin-bottom: 40px;'),
 
-            StatCards::make($this->stats($vaEnabled, $streamUrl, $personUrl, $triggerUrl, $skudUrl, $eventReportUrl)),
+            StatCards::make($this->stats($msEnabled, $vaEnabled, $streamUrl, $personUrl, $triggerUrl, $skudUrl, $eventReportUrl)),
 
             Grid::make([
-                Column::make([
+                Column::make($vaEnabled ? [
                     EventsPanel::make($this->events($vaEnabled), $eventReportUrl),
-                ])->columnSpan(4),
+                ] : [])->columnSpan(4),
                 Column::make([
-                    RecognitionPanel::make(
+                    ...($vaEnabled ? [RecognitionPanel::make(
                         $recognition['items'],
                         $recognition['camerasCount'],
                         $recognition['total'],
-                    ),
+                    )] : []),
                     InstructionCard::make(
                         description: 'Как настроить видеопотоки и распознавание лиц, вести базу СКУД, подключать ботов и оборудование, формировать отчёты.',
                         btnUrl: 'https://grapeslabs.ru/projects',
@@ -104,7 +105,7 @@ class Dashboard extends Page
         ];
     }
 
-    private function stats(bool $vaEnabled, string $streamUrl, string $personUrl, string $triggerUrl, string $skudUrl, string $eventReportUrl): array
+    private function stats(bool $msEnabled, bool $vaEnabled, string $streamUrl, string $personUrl, string $triggerUrl, string $skudUrl, string $eventReportUrl): array
     {
         $recToday = $vaEnabled ? $this->recognitionsToday() : 0;
         $recYesterday = $vaEnabled ? VideoAnalyticReport::whereBetween('datetime', [today()->subDay()->startOfDay(), today()->subDay()->endOfDay()])->count() : 0;
@@ -112,18 +113,18 @@ class Dashboard extends Page
         $skudToday = GrapeslabsSkudEvent::whereBetween('datetime', [today()->startOfDay(), today()->endOfDay()])->count();
         $skudYesterday = GrapeslabsSkudEvent::whereBetween('datetime', [today()->subDay()->startOfDay(), today()->subDay()->endOfDay()])->count();
 
-        return [
-            ['label' => 'Камеры онлайн', 'value' => $this->streamsCount(), 'url' => $streamUrl,
+        return array_values(array_filter([
+            ! $msEnabled ? null : ['label' => 'Камеры онлайн', 'value' => $this->streamsCount(), 'url' => $streamUrl,
                 'trend' => $this->delta(Stream::whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])->count())],
-            ['label' => 'Распознавания за сутки', 'value' => $recToday, 'url' => $eventReportUrl,
+            ! $vaEnabled ? null : ['label' => 'Распознавания за сутки', 'value' => $recToday, 'url' => $eventReportUrl,
                 'trend' => $this->pctDelta($recToday, $recYesterday)],
             ['label' => 'События СКУД сегодня', 'value' => $skudToday, 'url' => $skudUrl,
                 'trend' => $this->pctDelta($skudToday, $skudYesterday)],
             ['label' => 'Персоны в базе', 'value' => Person::count(), 'url' => $personUrl,
                 'trend' => $this->delta(Person::whereBetween('created_at', [today()->startOfDay(), today()->endOfDay()])->count())],
-            ['label' => 'Активные триггеры', 'value' => Trigger::where('is_active', true)->count(), 'url' => $triggerUrl,
+            ! $vaEnabled ? null : ['label' => 'Активные триггеры', 'value' => Trigger::where('is_active', true)->count(), 'url' => $triggerUrl,
                 'trend' => ['dir' => 'none', 'text' => 'без изменений']],
-        ];
+        ]));
     }
 
     private function delta(int $n): array

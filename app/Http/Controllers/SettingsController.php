@@ -8,8 +8,8 @@ use App\Models\User;
 use App\MoonShine\Pages\SettingsPage;
 use App\Services\FrpService;
 use Illuminate\Http\Request;
-use MoonShine\Laravel\Enums\Ability;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
+use MoonShine\Support\Enums\Ability;
+use MoonShine\Crud\JsonResponse;
 use MoonShine\Laravel\MoonShineAuth;
 use MoonShine\Support\Enums\FlashType;
 use MoonShine\Support\Enums\ToastType;
@@ -73,17 +73,17 @@ class SettingsController extends Controller
         return back();
     }
 
-    public function rotateFrpToken(FrpService $frp): MoonShineJsonResponse
+    public function rotateFrpToken(FrpService $frp): JsonResponse
     {
         try {
             $token = $frp->rotateToken();
         } catch (\Throwable $e) {
-            return MoonShineJsonResponse::make()
+            return JsonResponse::make()
                 ->toast($e->getMessage(), ToastType::ERROR)
                 ->setStatusCode(422);
         }
 
-        return MoonShineJsonResponse::make(['token' => $token])
+        return JsonResponse::make(['token' => $token])
             ->toast('Получен новый токен.', ToastType::SUCCESS);
     }
 }

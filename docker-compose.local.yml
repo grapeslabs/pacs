@@ -126,7 +126,7 @@ services:
     logging: *default-logging
 
   npm:
-    image: node:current-alpine
+    image: node:24-alpine
     volumes:
       - ./:/var/www/html
     working_dir: /var/www/html

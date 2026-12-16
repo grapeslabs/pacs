@@ -93,7 +93,6 @@
     </div>
 </div>
 
-@once
 <style>
     .frz {
         border: 1px solid #E1E4F3;
@@ -187,4 +186,4 @@
     .frz__note-ic { flex: 0 0 auto; color: #8A8FA6; display: flex; margin-top: 1px; }
     .frz__note-ic svg { width: 18px; height: 18px; }
 </style>
-@endonce
+

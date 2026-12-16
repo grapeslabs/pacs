@@ -2,7 +2,7 @@
 
 namespace App\MoonShine\Resources;
 
-use MoonShine\Laravel\Enums\Ability;
+use MoonShine\Support\Enums\Ability;
 use App\Actuators\ActuatorDriverManager;
 use App\Actuators\ActuatorService;
 use App\Models\ActuatorDevice;
@@ -12,13 +12,14 @@ use App\MoonShine\Fields\ColoredSelectField;
 use App\MoonShine\Fields\CustomText;
 use App\MoonShine\Fields\SelectField;
 use Illuminate\Support\Facades\Log;
-use MoonShine\Laravel\Http\Responses\MoonShineJsonResponse;
-use MoonShine\Laravel\MoonShineRequest;
+use MoonShine\Crud\JsonResponse;
+use MoonShine\Contracts\Core\DependencyInjection\CrudRequestContract;
 use MoonShine\Support\Enums\ToastType;
 use MoonShine\Support\ListOf;
 use MoonShine\UI\Components\ActionButton;
 use MoonShine\UI\Fields\ID;
 use MoonShine\UI\Fields\Text;
+use MoonShine\Support\Attributes\AsyncMethod;
 
 class ActuatorDeviceResource extends BaseModelResource
 {
@@ -241,9 +242,9 @@ class ActuatorDeviceResource extends BaseModelResource
         ];
     }
 
-    protected function indexButtons(): ListOf
+    public function rowButtons(ListOf $default): ListOf
     {
-        return parent::indexButtons()
+        return parent::rowButtons($default)
             ->prepend($this->actionButton('Закрыть', 'doClose', 'lock-closed', 'close'))
             ->prepend($this->actionButton('Открыть', 'doOpen', 'lock-open', 'open'))
             ->prepend($this->actionButton('Тест', 'doTest', 'signal', 'test'));
@@ -292,22 +293,25 @@ class ActuatorDeviceResource extends BaseModelResource
         ]);
     }
 
-    public function doOpen(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function doOpen(CrudRequestContract $request): JsonResponse
     {
         return $this->runAction($request, 'open', 'Команда «Открыть» отправлена');
     }
 
-    public function doClose(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function doClose(CrudRequestContract $request): JsonResponse
     {
         return $this->runAction($request, 'close', 'Команда «Закрыть» отправлена');
     }
 
-    public function doTest(MoonShineRequest $request): MoonShineJsonResponse
+    #[AsyncMethod]
+    public function doTest(CrudRequestContract $request): JsonResponse
     {
         $device = ActuatorDevice::find($request->get('item_id'));
 
         if (! $device) {
-            return MoonShineJsonResponse::make()->toast('Устройство не найдено', ToastType::ERROR);
+            return JsonResponse::make()->toast('Устройство не найдено', ToastType::ERROR);
         }
 
         if ($inactive = $this->guardActive($device, 'test')) {
@@ -317,13 +321,13 @@ class ActuatorDeviceResource extends BaseModelResource
         try {
             app(ActuatorService::class)->test($device);
 
-            return MoonShineJsonResponse::make()->toast('Связь с устройством установлена', ToastType::SUCCESS);
+            return JsonResponse::make()->toast('Связь с устройством установлена', ToastType::SUCCESS);
         } catch (\Throwable $e) {
-            return MoonShineJsonResponse::make()->toast('Нет связи: ' . $e->getMessage(), ToastType::ERROR);
+            return JsonResponse::make()->toast('Нет связи: ' . $e->getMessage(), ToastType::ERROR);
         }
     }
 
-    private function guardActive(ActuatorDevice $device, string $action): ?MoonShineJsonResponse
+    private function guardActive(ActuatorDevice $device, string $action): ?JsonResponse
     {
         if ($device->status === ActuatorDevice::STATUS_ACTIVE) {
             return null;
@@ -335,18 +339,18 @@ class ActuatorDeviceResource extends BaseModelResource
             'action'     => $action,
         ]);
 
-        return MoonShineJsonResponse::make()->toast(
+        return JsonResponse::make()->toast(
             "Устройство «{$device->name}» неактивно",
             ToastType::WARNING,
         );
     }
 
-    private function runAction(MoonShineRequest $request, string $action, string $okMessage): MoonShineJsonResponse
+    private function runAction(CrudRequestContract $request, string $action, string $okMessage): JsonResponse
     {
         $device = ActuatorDevice::find($request->get('item_id'));
 
         if (! $device) {
-            return MoonShineJsonResponse::make()->toast('Устройство не найдено', ToastType::ERROR);
+            return JsonResponse::make()->toast('Устройство не найдено', ToastType::ERROR);
         }
 
         if ($inactive = $this->guardActive($device, $action)) {
@@ -356,9 +360,9 @@ class ActuatorDeviceResource extends BaseModelResource
         try {
             app(ActuatorService::class)->execute($device, $action);
 
-            return MoonShineJsonResponse::make()->toast($okMessage, ToastType::SUCCESS);
+            return JsonResponse::make()->toast($okMessage, ToastType::SUCCESS);
         } catch (\Throwable $e) {
-            return MoonShineJsonResponse::make()->toast('Ошибка: ' . $e->getMessage(), ToastType::ERROR);
+            return JsonResponse::make()->toast('Ошибка: ' . $e->getMessage(), ToastType::ERROR);
         }
     }
 }
